@@ -7,6 +7,10 @@ import dev.ikechi.lendflow.application.ApplicationDtos.DraftRequest;
 import dev.ikechi.lendflow.application.ApplicationService;
 import dev.ikechi.lendflow.application.EmploymentStatus;
 import dev.ikechi.lendflow.application.LoanApplicationRepository;
+import dev.ikechi.lendflow.domain.application.ApplicationStatus;
+import dev.ikechi.lendflow.loan.LoanDtos.RepaymentRequest;
+import dev.ikechi.lendflow.loan.LoanRepository;
+import dev.ikechi.lendflow.loan.LoanService;
 import dev.ikechi.lendflow.domain.finance.FeeType;
 import dev.ikechi.lendflow.domain.finance.Frequency;
 import dev.ikechi.lendflow.domain.finance.InterestMethod;
@@ -31,6 +35,9 @@ import org.springframework.stereotype.Component;
  * their snapshots, approvals and audit trail are exactly what the app would produce. Two of them are
  * above the officer's $10,000 limit, so the maker-checker flow is visible straight away.
  *
+ * <p>Then two loans, one of them the demo borrower's with a payment already made, so every role
+ * has a loan to open.
+ *
  * <p>The full deterministic seeder (hundreds of borrowers and loans) replaces this later.
  */
 @Component
@@ -52,14 +59,21 @@ public class DemoData implements ApplicationRunner {
 
 	private final Clock clock;
 
+	private final LoanService loans;
+
+	private final LoanRepository loanRows;
+
 	public DemoData(ProductService productService, LoanProductRepository products, ApplicationService applications,
-			LoanApplicationRepository applicationRows, UserRepository users, Clock clock) {
+			LoanApplicationRepository applicationRows, UserRepository users, Clock clock, LoanService loans,
+			LoanRepository loanRows) {
 		this.productService = productService;
 		this.products = products;
 		this.applications = applications;
 		this.applicationRows = applicationRows;
 		this.users = users;
 		this.clock = clock;
+		this.loans = loans;
+		this.loanRows = loanRows;
 	}
 
 	@Override
@@ -68,6 +82,28 @@ public class DemoData implements ApplicationRunner {
 		if (applicationRows.count() == 0) {
 			seedApplications();
 		}
+		if (loanRows.count() == 0) {
+			seedLoans();
+		}
+	}
+
+	/** Two loans: the approved seeded application, and one for the demo borrower with a payment made. */
+	void seedLoans() {
+		long officer = userId("officer@example.com");
+		long admin = userId("admin@example.com");
+		applicationRows.findFirstByBorrowerEmailAndStatusOrderByIdAsc("taylor.brooks@example.com",
+				ApplicationStatus.APPROVED)
+			.ifPresent(a -> loans.disburse(admin, a.getId()));
+
+		long borrower = userId("borrower@example.com");
+		long id = submitted(borrower, productId("PERSONAL"), "3000.00", 12, "Laptop and desk for a new job",
+				"5400.00", "350.00", "1450.00");
+		applications.approve(officer, id, "Small amount, DTI fine.");
+		long loanId = loans.disburse(officer, id).id();
+		BigDecimal installment = loanRows.findById(loanId).orElseThrow().getInstallmentAmount();
+		loans.recordRepayment(officer, loanId, new RepaymentRequest(installment, null, "First payment, bank transfer"),
+				"demo-seed-" + loanId + "-1");
+		log.info("Demo loans seeded");
 	}
 
 	void seedProducts() {

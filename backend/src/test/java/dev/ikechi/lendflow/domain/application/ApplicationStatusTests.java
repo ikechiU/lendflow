@@ -2,6 +2,7 @@ package dev.ikechi.lendflow.domain.application;
 
 import static dev.ikechi.lendflow.domain.application.ApplicationStatus.APPROVED;
 import static dev.ikechi.lendflow.domain.application.ApplicationStatus.DECLINED;
+import static dev.ikechi.lendflow.domain.application.ApplicationStatus.DISBURSED;
 import static dev.ikechi.lendflow.domain.application.ApplicationStatus.DRAFT;
 import static dev.ikechi.lendflow.domain.application.ApplicationStatus.PENDING_SECOND_APPROVAL;
 import static dev.ikechi.lendflow.domain.application.ApplicationStatus.SUBMITTED;
@@ -23,9 +24,10 @@ class ApplicationStatusTests {
 			DRAFT, EnumSet.of(SUBMITTED, WITHDRAWN),
 			SUBMITTED, EnumSet.of(APPROVED, PENDING_SECOND_APPROVAL, DECLINED, WITHDRAWN),
 			PENDING_SECOND_APPROVAL, EnumSet.of(APPROVED, DECLINED, WITHDRAWN),
-			APPROVED, EnumSet.noneOf(ApplicationStatus.class),
+			APPROVED, EnumSet.of(DISBURSED),
 			DECLINED, EnumSet.noneOf(ApplicationStatus.class),
-			WITHDRAWN, EnumSet.noneOf(ApplicationStatus.class));
+			WITHDRAWN, EnumSet.noneOf(ApplicationStatus.class),
+			DISBURSED, EnumSet.noneOf(ApplicationStatus.class));
 
 	@ParameterizedTest
 	@EnumSource(ApplicationStatus.class)
@@ -48,7 +50,7 @@ class ApplicationStatusTests {
 	@ParameterizedTest
 	@EnumSource(ApplicationStatus.class)
 	void finalStatusesHaveNoWayOutAndOnlyUndecidedOnesAwaitADecision(ApplicationStatus status) {
-		assertThat(status.isFinal()).isEqualTo(EnumSet.of(APPROVED, DECLINED, WITHDRAWN).contains(status));
+		assertThat(status.isFinal()).isEqualTo(EnumSet.of(DECLINED, WITHDRAWN, DISBURSED).contains(status));
 		assertThat(status.awaitsDecision()).isEqualTo(status == SUBMITTED || status == PENDING_SECOND_APPROVAL);
 		assertThat(status.canMoveTo(status)).as("no self-transition").isFalse();
 	}

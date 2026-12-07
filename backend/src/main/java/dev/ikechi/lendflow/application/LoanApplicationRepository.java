@@ -35,6 +35,8 @@ public interface LoanApplicationRepository extends JpaRepository<LoanApplication
 	@EntityGraph(attributePaths = { "borrower", "product" })
 	Page<LoanApplication> findByStatusIn(Collection<ApplicationStatus> statuses, Pageable pageable);
 
+	Optional<LoanApplication> findFirstByBorrowerEmailAndStatusOrderByIdAsc(String email, ApplicationStatus status);
+
 	long countByBorrowerIdAndStatusIn(long borrowerId, Collection<ApplicationStatus> statuses);
 
 	@Query("select a.status as status, count(a) as count from LoanApplication a where a.status <> dev.ikechi.lendflow.domain.application.ApplicationStatus.DRAFT group by a.status")

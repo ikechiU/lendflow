@@ -7,6 +7,7 @@ export const STATUS_LABELS: Record<ApplicationStatus, string> = {
   APPROVED: 'Approved',
   DECLINED: 'Declined',
   WITHDRAWN: 'Withdrawn',
+  DISBURSED: 'Disbursed',
 }
 
 export const EMPLOYMENT_LABELS: Record<EmploymentStatus, string> = {
@@ -25,6 +26,21 @@ export const TIMELINE_LABELS: Record<string, string> = {
   SECOND_APPROVAL: 'Second approval',
   DECLINED: 'Declined',
   WITHDRAWN: 'Withdrawn',
+  DISBURSED: 'Disbursed',
 }
 
 export const METHOD_LABELS = { FLAT: 'Flat rate', REDUCING_BALANCE: 'Reducing balance' } as const
+
+export const LOAN_TIMELINE_LABELS: Record<string, string> = {
+  DISBURSED: 'Disbursed',
+  REPAYMENT: 'Payment recorded',
+  CLOSED: 'Paid off',
+}
+
+export const INSTALLMENT_LABELS = {
+  PAID: 'Paid',
+  PARTIAL: 'Part paid',
+  OVERDUE: 'Overdue',
+  DUE: 'Next due',
+  UPCOMING: 'Upcoming',
+} as const

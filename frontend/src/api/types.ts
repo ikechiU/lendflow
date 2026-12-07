@@ -61,6 +61,7 @@ export type ApplicationDetail = Omit<
     | 'dti'
     | 'submittedAt'
     | 'decidedAt'
+    | 'loanId'
   >,
   'actions' | 'approvals' | 'timeline'
 > & { actions: Actions; approvals: Approval[]; timeline: TimelineEntry[] }
@@ -72,3 +73,22 @@ export type ApplicationSummary = Nullable<
 export type ApplicationPage = { items: ApplicationSummary[]; page: number; size: number; totalItems: number; totalPages: number }
 export type StatusCount = DeepRequired<Schemas['StatusCount']>
 export type DraftRequest = Schemas['DraftRequest']
+
+// ---- loans ---------------------------------------------------------------------------------------
+
+type RequiredLoan = DeepRequired<Schemas['LoanDetail']>
+export type LoanStatus = RequiredLoan['status']
+export type InstallmentRow = Nullable<RequiredLoan['installments'][number], 'paidOn'>
+export type InstallmentView = InstallmentRow['status']
+export type RepaymentRow = Nullable<RequiredLoan['repayments'][number], 'note' | 'recordedBy'>
+export type LoanTimelineEntry = Nullable<RequiredLoan['timeline'][number], 'fromStatus' | 'toStatus' | 'actorName' | 'note'>
+export type LoanDisclosure = RequiredLoan['disclosure']
+export type LoanDetail = Omit<Nullable<RequiredLoan, 'closedOn' | 'nextDue'>, 'installments' | 'repayments' | 'timeline'> & {
+  installments: InstallmentRow[]
+  repayments: RepaymentRow[]
+  timeline: LoanTimelineEntry[]
+}
+export type LoanSummary = Nullable<DeepRequired<Schemas['LoanSummary']>, 'nextDueDate' | 'nextDueAmount'>
+export type LoanPage = { items: LoanSummary[]; page: number; size: number; totalItems: number; totalPages: number }
+export type RepaymentRequest = Schemas['RepaymentRequest']
+export type RepaymentResult = { repayment: RepaymentRow; loan: LoanDetail }

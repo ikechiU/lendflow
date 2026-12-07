@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/card'
 const START: Record<string, { title: string; text: string; to: string; cta: string }[]> = {
   BORROWER: [
     { title: 'Apply for a loan', text: 'Four steps. See your payment, APR and schedule before you submit.', to: '/app/apply', cta: 'Start an application' },
+    { title: 'Your loans', text: 'What is left to pay, when the next payment is due, and where each payment went.', to: '/app/loans', cta: 'View loans' },
     { title: 'Your applications', text: 'Drafts, submitted applications and decisions.', to: '/app/applications', cta: 'View applications' },
   ],
   LOAN_OFFICER: [
@@ -16,6 +17,12 @@ const START: Record<string, { title: string; text: string; to: string; cta: stri
       to: '/app/applications',
       cta: 'Open the queue',
     },
+    {
+      title: 'Disburse and collect',
+      text: 'Pay out approved applications and record payments. The Overdue tab lists loans past due.',
+      to: '/app/applications?tab=approved',
+      cta: 'Approved, ready to disburse',
+    },
   ],
   ADMIN: [
     { title: 'Second approvals', text: 'Applications an officer approved above their limit wait for you.', to: '/app/applications?tab=second', cta: 'Review second approvals' },
@@ -24,8 +31,8 @@ const START: Record<string, { title: string; text: string; to: string; cta: stri
 }
 
 const NEXT_UP: Record<string, string[]> = {
-  BORROWER: ['Pay an installment by card', 'See each payment’s split into interest and principal'],
-  LOAN_OFFICER: ['Disburse approved loans', 'Record repayments'],
+  BORROWER: ['Pay an installment by card', 'Reminders before a payment is due'],
+  LOAN_OFFICER: ['Late fees applied automatically', 'Collections queue by days past due'],
   ADMIN: ['Watch PAR on the dashboard', 'Fast-forward the time machine'],
 }
 

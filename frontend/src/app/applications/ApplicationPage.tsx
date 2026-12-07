@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
-import { ChevronLeft, CircleCheck, ShieldCheck, Users } from 'lucide-react'
-import { Link, useLocation, useParams } from 'react-router'
+import { Banknote, ChevronLeft, CircleCheck, ShieldCheck, Users } from 'lucide-react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import type { ApplicationDetail } from '@/api/types'
 import { ApiError } from '@/auth/session'
 import { useSession } from '@/auth/useSession'
@@ -104,6 +104,12 @@ export function ApplicationPage() {
         </div>
 
         <aside className="space-y-6 max-lg:order-first">
+          {a.loanId != null && (
+            <Link to={`/app/loans/${a.loanId}`} className={buttonVariants({ variant: 'brand', className: 'w-full' })}>
+              <Banknote aria-hidden="true" /> View loan #{a.loanId}
+            </Link>
+          )}
+          {a.actions.canDisburse && <DisbursePanel application={a} />}
           {staff ? <DecisionPanel application={a} onChange={load.set} /> : <BorrowerPanel application={a} onChange={load.set} />}
           <Timeline application={a} />
         </aside>
@@ -134,7 +140,8 @@ function BorrowerPanel({ application: a, onChange }: { application: ApplicationD
     DRAFT: 'This application is a draft. Finish it to submit.',
     SUBMITTED: 'Waiting for a loan officer.',
     PENDING_SECOND_APPROVAL: 'Approved once. Because of the amount, a second approver must sign off.',
-    APPROVED: 'Approved. Disbursement comes next.',
+    APPROVED: 'Approved. A loan officer will pay it out next.',
+    DISBURSED: 'Paid out. Your loan and its payments are on the loan page.',
     DECLINED: 'This application was declined.',
     WITHDRAWN: 'You withdrew this application.',
   }
@@ -166,6 +173,49 @@ function BorrowerPanel({ application: a, onChange }: { application: ApplicationD
             Withdraw application
           </Button>
         ))}
+      {error && <Alert tone="error">{error}</Alert>}
+    </Card>
+  )
+}
+
+/** Paying out an approved application creates the loan; the schedule is dated from today's business date. */
+function DisbursePanel({ application: a }: { application: ApplicationDetail }) {
+  const navigate = useNavigate()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  if (!a.quote) return null
+  const quote = a.quote
+
+  async function disburse() {
+    setBusy(true)
+    setError(null)
+    try {
+      const loan = await applications.disburse(a.id)
+      navigate(`/app/loans/${loan.id}`, { state: { justDisbursed: true } })
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Couldn’t disburse. Check the loan book before trying again.')
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Card className="space-y-4 border-brand/40 p-5">
+      <h2 className="text-lg font-semibold">Disburse</h2>
+      <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
+        <dt className="text-muted-foreground">Principal</dt>
+        <dd className="text-right font-mono">{money(quote.principal)}</dd>
+        <dt className="text-muted-foreground">Fee withheld</dt>
+        <dd className="text-right font-mono">−{money(quote.fee)}</dd>
+        <dt className="font-medium">Paid to borrower</dt>
+        <dd className="text-right font-mono font-semibold">{money(quote.netDisbursed)}</dd>
+      </dl>
+      <p className="text-xs text-muted-foreground">
+        The schedule starts on today’s business date, so the first payment is due one{' '}
+        {a.product.frequency === 'WEEKLY' ? 'week' : 'month'} later. Rate, fee and term are the ones the borrower applied with.
+      </p>
+      <Button variant="brand" className="w-full" disabled={busy} onClick={() => void disburse()}>
+        {busy ? 'Disbursing…' : `Disburse ${money(quote.netDisbursed)}`}
+      </Button>
       {error && <Alert tone="error">{error}</Alert>}
     </Card>
   )

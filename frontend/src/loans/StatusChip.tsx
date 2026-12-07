@@ -1,4 +1,4 @@
-import type { ApplicationStatus } from '@/api/types'
+import type { ApplicationStatus, LoanStatus } from '@/api/types'
 import { cn } from '@/lib/utils'
 import { STATUS_LABELS } from './labels'
 
@@ -10,6 +10,7 @@ const TONES: Record<ApplicationStatus, string> = {
   APPROVED: 'bg-emerald-100 text-emerald-900',
   DECLINED: 'bg-red-100 text-red-900',
   WITHDRAWN: 'bg-stone-100 text-stone-600',
+  DISBURSED: 'bg-teal-100 text-teal-900',
 }
 
 export function StatusChip({ status, className }: { status: ApplicationStatus; className?: string }) {
@@ -19,3 +20,15 @@ export function StatusChip({ status, className }: { status: ApplicationStatus; c
     </span>
   )
 }
+
+/** Loan status, with overdue shown in orange: overdue is days past due on an active loan, not a status. */
+export function LoanStatusChip({ status, daysPastDue, className }: { status: LoanStatus; daysPastDue: number; className?: string }) {
+  const overdue = status === 'ACTIVE' && daysPastDue > 0
+  const tone = overdue
+    ? 'bg-orange-100 text-orange-900'
+    : { ACTIVE: 'bg-teal-100 text-teal-900', CLOSED: 'bg-stone-200 text-stone-800', WRITTEN_OFF: 'bg-red-200 text-red-950' }[status]
+  const label = overdue ? `Overdue · ${daysPastDue} ${daysPastDue === 1 ? 'day' : 'days'}` : LOAN_LABELS[status]
+  return <span className={cn('inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap', tone, className)}>{label}</span>
+}
+
+const LOAN_LABELS: Record<LoanStatus, string> = { ACTIVE: 'Active', CLOSED: 'Paid off', WRITTEN_OFF: 'Written off' }

@@ -36,6 +36,7 @@ import dev.ikechi.lendflow.domain.finance.FeeType;
 import dev.ikechi.lendflow.domain.finance.LoanQuote;
 import dev.ikechi.lendflow.domain.finance.LoanTerms;
 import dev.ikechi.lendflow.domain.finance.OriginationFee;
+import dev.ikechi.lendflow.loan.LoanRepository;
 import dev.ikechi.lendflow.product.LoanProduct;
 import dev.ikechi.lendflow.product.LoanProductRepository;
 import dev.ikechi.lendflow.product.ProductDtos;
@@ -85,9 +86,11 @@ public class ApplicationService {
 
 	private final AppProperties properties;
 
+	private final LoanRepository loanIds;
+
 	public ApplicationService(LoanApplicationRepository applications, ApplicationApprovalRepository approvals,
 			LoanProductRepository products, UserRepository users, AuditLog audit, BusinessClock businessClock,
-			Clock clock, AppProperties properties) {
+			Clock clock, AppProperties properties, LoanRepository loanIds) {
 		this.applications = applications;
 		this.approvals = approvals;
 		this.products = products;
@@ -96,6 +99,7 @@ public class ApplicationService {
 		this.businessClock = businessClock;
 		this.clock = clock;
 		this.properties = properties;
+		this.loanIds = loanIds;
 	}
 
 	// ---- borrower ---------------------------------------------------------------------------------
@@ -408,7 +412,10 @@ public class ApplicationService {
 							new Person(d.getApprover().getId(), d.getApprover().getFullName(), d.getApprover().getEmail()),
 							d.getNote(), d.getCreatedAt()))
 					.toList(),
-				timeline(a), actions(a, viewer, decisions, missing), a.getSubmittedAt(), a.getDecidedAt(),
+				timeline(a), actions(a, viewer, decisions, missing),
+				(a.getStatus() == ApplicationStatus.DISBURSED) ? loanIds.findIdByApplicationId(a.getId()).orElse(null)
+						: null,
+				a.getSubmittedAt(), a.getDecidedAt(),
 				a.getCreatedAt(), a.getUpdatedAt(), a.getVersion());
 	}
 
@@ -417,8 +424,9 @@ public class ApplicationService {
 		boolean draft = a.isDraft();
 		boolean canWithdraw = owner && a.getStatus().canMoveTo(ApplicationStatus.WITHDRAWN);
 		if (!isStaff(viewer) || !a.getStatus().awaitsDecision()) {
+			boolean canDisburse = isStaff(viewer) && a.getStatus() == ApplicationStatus.APPROVED;
 			return new Actions(owner && draft, owner && draft && missing.isEmpty(), canWithdraw, false, false, null,
-					null);
+					null, canDisburse);
 		}
 		MakerChecker.Case c = caseWithApprovals(a, decisions);
 		ApplicationStatus outcome = null;
@@ -431,7 +439,7 @@ public class ApplicationService {
 			blocked = ex.getMessage();
 			canDecline = ex.reason() == MakerCheckerViolation.Reason.LIMIT_TOO_LOW;
 		}
-		return new Actions(false, false, canWithdraw, outcome != null, canDecline, outcome, blocked);
+		return new Actions(false, false, canWithdraw, outcome != null, canDecline, outcome, blocked, false);
 	}
 
 	private List<TimelineEntry> timeline(LoanApplication a) {

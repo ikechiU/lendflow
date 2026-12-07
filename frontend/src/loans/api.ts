@@ -5,8 +5,13 @@ import type {
   ApplicationPage,
   ApplicationStatus,
   DraftRequest,
+  LoanDetail,
+  LoanPage,
+  LoanStatus,
   Product,
   ProductRequest,
+  RepaymentRequest,
+  RepaymentResult,
   StatusCount,
 } from '@/api/types'
 
@@ -36,4 +41,18 @@ export const applications = {
     unwrap<ApplicationDetail>(api.POST('/api/v1/applications/{id}/approve', { ...path(id), body: { note: note || undefined } })),
   decline: (id: number, note: string) =>
     unwrap<ApplicationDetail>(api.POST('/api/v1/applications/{id}/decline', { ...path(id), body: { note } })),
+  disburse: (id: number) => unwrap<LoanDetail>(api.POST('/api/v1/applications/{id}/disburse', path(id))),
+}
+
+export const loans = {
+  list: (status: LoanStatus[] = [], minDpd = 0, page = 0, size = 20) =>
+    unwrap<LoanPage>(
+      api.GET('/api/v1/loans', { params: { query: { status: status.length ? status : undefined, minDpd, page, size } } }),
+    ),
+  get: (id: number) => unwrap<LoanDetail>(api.GET('/api/v1/loans/{id}', path(id))),
+  /** `key` must stay the same when the same payment is retried, so it is never recorded twice. */
+  recordRepayment: (id: number, body: RepaymentRequest, key: string) =>
+    unwrap<RepaymentResult>(
+      api.POST('/api/v1/loans/{id}/repayments', { params: { path: { id }, header: { 'Idempotency-Key': key } }, body }),
+    ),
 }

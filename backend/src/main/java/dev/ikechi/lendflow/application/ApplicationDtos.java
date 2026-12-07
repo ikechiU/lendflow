@@ -77,7 +77,7 @@ public final class ApplicationDtos {
 	 * {@code blockedReason} explains why an officer or admin cannot decide, if they cannot.
 	 */
 	public record Actions(boolean canEdit, boolean canSubmit, boolean canWithdraw, boolean canApprove,
-			boolean canDecline, ApplicationStatus approveOutcome, String blockedReason) {
+			boolean canDecline, ApplicationStatus approveOutcome, String blockedReason, boolean canDisburse) {
 	}
 
 	public record ApplicationDetail(
@@ -99,6 +99,7 @@ public final class ApplicationDtos {
 			List<Approval> approvals,
 			List<TimelineEntry> timeline,
 			Actions actions,
+			@Schema(description = "The loan created at disbursement; null before") Long loanId,
 			Instant submittedAt,
 			Instant decidedAt,
 			Instant createdAt,

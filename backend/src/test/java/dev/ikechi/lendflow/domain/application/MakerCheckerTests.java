@@ -102,7 +102,7 @@ class MakerCheckerTests {
 	}
 
 	@ParameterizedTest
-	@EnumSource(value = ApplicationStatus.class, names = { "DRAFT", "APPROVED", "DECLINED", "WITHDRAWN" })
+	@EnumSource(value = ApplicationStatus.class, names = { "DRAFT", "APPROVED", "DECLINED", "WITHDRAWN", "DISBURSED" })
 	void onlyUndecidedApplicationsCanBeDecidedOn(ApplicationStatus status) {
 		Case c = new Case(BORROWER, new BigDecimal("100.00"), status, null);
 		assertThatThrownBy(() -> MakerChecker.approve(c, ADMIN)).isInstanceOf(IllegalTransitionException.class);

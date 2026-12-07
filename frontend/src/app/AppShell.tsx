@@ -12,16 +12,19 @@ import { DemoBanner } from './DemoBanner'
 const NAV: Record<Me['role'], { to: string; label: string; end?: boolean }[]> = {
   BORROWER: [
     { to: '/app', label: 'Home', end: true },
+    { to: '/app/loans', label: 'My loans' },
     { to: '/app/applications', label: 'My applications' },
     { to: '/app/apply', label: 'Apply' },
   ],
   LOAN_OFFICER: [
     { to: '/app', label: 'Home', end: true },
     { to: '/app/applications', label: 'Queue' },
+    { to: '/app/loans', label: 'Loans' },
   ],
   ADMIN: [
     { to: '/app', label: 'Home', end: true },
     { to: '/app/applications', label: 'Queue' },
+    { to: '/app/loans', label: 'Loans' },
     { to: '/app/products', label: 'Products' },
   ],
 }
