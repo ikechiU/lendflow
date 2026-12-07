@@ -1,0 +1,76 @@
+plugins {
+	id 'java'
+	id 'org.springframework.boot' version '4.2.0'
+	id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'dev.ikechi'
+version = '0.0.1-SNAPSHOT'
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(21)
+	}
+}
+
+repositories {
+	mavenCentral()
+}
+
+ext {
+	springdocVersion = '3.2.1'
+	bucket4jVersion = '8.23.0'
+	stripeVersion = '34.2.0'
+	tikaVersion = '4.2.0'
+}
+
+dependencies {
+	// Web, validation, health checks
+	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+	implementation 'org.springframework.boot:spring-boot-starter-validation'
+	implementation 'org.springframework.boot:spring-boot-starter-actuator'
+
+	// Persistence: Postgres 16, JPA, Flyway migrations
+	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+	implementation 'org.springframework.boot:spring-boot-starter-flyway'
+	implementation 'org.flywaydb:flyway-database-postgresql'
+	runtimeOnly 'org.postgresql:postgresql'
+
+	// Security: @PreAuthorize, BCrypt, JWT access tokens (Nimbus encoder/decoder)
+	implementation 'org.springframework.boot:spring-boot-starter-security'
+	implementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
+
+	// Dashboard aggregates cached for 60 s
+	implementation 'org.springframework.boot:spring-boot-starter-cache'
+	implementation 'com.github.ben-manes.caffeine:caffeine'
+
+	// Email notifications (Mailjet over SMTP)
+	implementation 'org.springframework.boot:spring-boot-starter-mail'
+
+	// Swagger UI at /api/docs, OpenAPI spec for openapi-typescript
+	implementation "org.springdoc:springdoc-openapi-starter-webmvc-ui:${springdocVersion}"
+
+	// Rate limits keyed on X-Real-IP
+	implementation "com.bucket4j:bucket4j_jdk17-core:${bucket4jVersion}"
+
+	// Stripe Checkout and webhooks (test mode)
+	implementation "com.stripe:stripe-java:${stripeVersion}"
+
+	// Upload type detection by file content, not extension
+	implementation "org.apache.tika:tika-core:${tikaVersion}"
+
+	// Tests: JUnit 5, MockMvc, security, JPA slices, Testcontainers Postgres
+	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-validation-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-actuator-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
+	testImplementation 'org.springframework.boot:spring-boot-testcontainers'
+	testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
+	testImplementation 'org.testcontainers:testcontainers-postgresql'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+	useJUnitPlatform()
+}

@@ -1,0 +1,176 @@
+# LendFlow
+
+**A loan origination and servicing platform: online applications, maker-checker approvals, flat and reducing-balance schedules, Stripe repayments and portfolio-at-risk analytics.**
+
+Built with Java 21 · Spring Boot 3 · PostgreSQL 16 · React · TypeScript · Docker
+
+> 🚧 **Status: in active development.** The live demo goes up at **[lendflow.ikechi.dev](https://lendflow.ikechi.dev)** with one-click demo logins. Progress is tracked in the [roadmap](#roadmap) below.
+
+---
+
+## What it does
+
+LendFlow covers the full life of a loan, from the borrower's application to the lender's portfolio report.
+
+| Role | What they can do |
+|---|---|
+| **Borrower** | Price a loan without logging in, apply in four steps, see the repayment schedule and APR before submitting, pay installments by card |
+| **Loan officer** | Review applications with a debt-to-income breakdown, approve or decline, record repayments |
+| **Admin** | Give second approval on large loans, manage loan products, watch the loan book, PAR and collections on a dashboard |
+
+### Highlights
+
+- **Correct money math.** Flat and reducing-balance (amortized) schedules, origination fees and an actuarially solved APR. All calculations use `BigDecimal` in a pure domain module and are covered by golden-vector tests.
+- **Maker-checker approvals.** Loans above an officer's approval limit need a second approver with a higher limit. This is enforced in the service layer and backed by a database constraint.
+- **Stripe repayments.** Borrowers pay on Stripe Checkout. A signature-verified, idempotent webhook records each payment, so a replayed event can never post twice.
+- **Time machine.** In the demo, an admin can fast-forward the business date by 1, 7, 30 or 90 days and watch installments go overdue, penalties apply and portfolio-at-risk change.
+- **Portfolio at risk.** PAR1, PAR30 and PAR90, disbursed-versus-collected trends, aging buckets and the top overdue loans.
+- **Secure by design.** Short-lived JWTs held in memory, rotating refresh tokens in HttpOnly cookies, role and ownership checks, rate limiting, and validated uploads.
+
+---
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Backend | Java 21, Spring Boot 3, Spring Security (JWT), Spring Data JPA, Flyway, springdoc-openapi |
+| Database | PostgreSQL 16 |
+| Frontend | React, Vite, TypeScript, Tailwind CSS, shadcn/ui, TanStack Query, React Hook Form + Zod, Recharts |
+| Payments | Stripe Checkout and webhooks (test mode) |
+| Testing | JUnit 5, Testcontainers, Vitest |
+| Infrastructure | Docker, Nginx, Cloudflare, GitHub Actions, GitHub Container Registry, Hetzner Cloud |
+
+---
+
+## Architecture
+
+```
+Browser ──HTTPS──▶ Cloudflare ──▶ Nginx (host)
+                                   ├── /       ──▶ frontend container (React build)
+                                   └── /api/   ──▶ backend container (Spring Boot) ──▶ PostgreSQL
+Stripe ──webhook──▶ Cloudflare ──▶ Nginx ──▶ /api/v1/webhooks/stripe
+```
+
+- One hostname serves both the app and the API, so no CORS configuration is needed.
+- All money logic lives in `backend/.../domain/finance`, with no Spring or database code, so it can be tested in isolation.
+- Every date rule reads a `BusinessClock` instead of the system clock. That is what makes the time machine possible.
+
+API documentation (Swagger UI) is served at **`/api/docs`**.
+
+---
+
+## Financial rules (summary)
+
+| Rule | Behaviour |
+|---|---|
+| Periodic rate | Annual rate ÷ 12 (monthly) or ÷ 52 (weekly) |
+| Flat method | Interest on the original principal for the whole term; the last installment absorbs rounding |
+| Reducing balance | Equal installments; interest on the opening balance; the final installment closes the loan to exactly 0.00 |
+| APR | Solved for the rate that equates the net amount disbursed to the present value of all installments (Newton–Raphson with bisection fallback) |
+| Payment allocation | Oldest installment first; within an installment: penalty → interest → principal |
+| Late fee | One-time fee per installment after the product's grace period |
+| Affordability | Debt-to-income ratio, with configurable green / amber / red thresholds |
+| PAR*n* | Outstanding principal of loans more than *n* days past due ÷ total active outstanding principal |
+
+The full design, including every rule and decision, is in [`docs/technical-design.md`](docs/technical-design.md).
+
+---
+
+## Project structure
+
+```
+lendflow/
+├── backend/            Spring Boot API
+│   └── src/main/java/.../domain/finance   pure money and schedule logic
+├── frontend/           React app (Vite + TypeScript)
+├── deploy/             Docker Compose for the server
+├── docs/
+│   ├── technical-design.md
+│   └── adr/            architecture decision records
+└── .github/workflows/  CI/CD pipeline
+```
+
+---
+
+## Running locally
+
+**Requirements:** Java 21, Node 20+, Docker.
+
+```bash
+# 1. Start PostgreSQL
+docker run -d --name lendflow-db -p 5432:5432 \
+  -e POSTGRES_DB=lendflow -e POSTGRES_USER=lendflow -e POSTGRES_PASSWORD=lendflow \
+  postgres:16-alpine
+
+# 2. Backend (http://localhost:8080, Swagger at /api/docs)
+cd backend
+./gradlew bootRun --args='--spring.profiles.active=local,demo'
+
+# 3. Frontend (http://localhost:5173)
+cd frontend
+npm install
+npm run dev
+```
+
+The `demo` profile seeds realistic sample data and enables the one-click demo logins.
+
+### Tests
+
+```bash
+cd backend && ./gradlew test      # unit, domain and Testcontainers integration tests
+cd frontend && npm test           # Vitest
+```
+
+---
+
+## Deployment
+
+Every push to `main` runs the GitHub Actions pipeline:
+
+1. Run backend and frontend tests, then build.
+2. Build the backend and frontend Docker images, tagged with the commit SHA, and push them to GitHub Container Registry.
+3. Connect to the server over SSH and run `docker compose pull && docker compose up -d`. Flyway migrates the database on startup.
+4. Poll `/api/health` for 60 seconds. If the new version is unhealthy, roll back to the previous image and fail the job.
+
+---
+
+## Roadmap
+
+**v1: first public release**
+- [ ] Repository, CI/CD and health endpoint live at lendflow.ikechi.dev
+- [ ] Schedule engine (flat and reducing balance), APR and golden-vector tests
+- [ ] Authentication, roles and one-click demo logins
+- [ ] Loan products, applications and the approval workflow with maker-checker
+- [ ] Disbursement, repayments and payment allocation
+- [ ] Daily servicing job: overdue flags, late fees and days past due
+- [ ] Stripe Checkout repayments with verified webhooks
+- [ ] Time machine and demo reset
+- [ ] Admin dashboard with PAR and collections charts
+- [ ] Public loan calculator on the landing page
+- [ ] In-app Outbox for notifications
+
+**v1.1: planned**
+- [ ] Client-side calculator engine sharing the backend's golden vectors
+- [ ] Dark theme
+- [ ] Collections view, mock credit bureau, early payoff quote
+- [ ] Playwright end-to-end tests, property-based tests, ArchUnit and CI performance budgets
+
+---
+
+## Demo data
+
+The live demo uses fictional people and companies only, and resets every night at 03:00 UTC. Please don't enter real personal information. Payments use Stripe test mode; use card `4242 4242 4242 4242` with any future expiry date and any CVC.
+
+---
+
+## Author
+
+**Ikechi Ucheagwu**, backend engineer specialising in fintech and lending systems.
+
+[ikechi.dev](https://ikechi.dev) · [LinkedIn](https://www.linkedin.com/in/ikechiucheagwu) · [GitHub](https://github.com/ikechiU) · hello@ikechi.dev
+
+---
+
+## License
+
+MIT
