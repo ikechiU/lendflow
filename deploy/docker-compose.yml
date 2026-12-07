@@ -1,0 +1,46 @@
+# LendFlow on ikechi-prod. The pipeline copies this file and deploy.sh to
+# $DEPLOY_PATH and runs deploy.sh with the commit SHA as the image tag.
+# Host Nginx proxies lendflow.ikechi.dev: / -> 127.0.0.1:8091, /api/ -> 127.0.0.1:8081.
+
+name: lendflow
+
+services:
+  backend:
+    image: ${IMAGE_PREFIX:-ghcr.io/ikechiu}/lendflow-backend:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:8081:8080"
+    volumes:
+      - uploads:/app/uploads
+      # application-prod/demo.properties live only on the server. Spring Boot reads
+      # ./config/ relative to its working directory (/app) automatically.
+      - ./config:/app/config:ro
+    networks:
+      - default
+      - db
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  frontend:
+    image: ${IMAGE_PREFIX:-ghcr.io/ikechiu}/lendflow-frontend:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8091:80"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  uploads:
+
+networks:
+  # The Docker network the shared Postgres 16 container is attached to.
+  db:
+    external: true
+    name: ${DB_NETWORK:-postgres}

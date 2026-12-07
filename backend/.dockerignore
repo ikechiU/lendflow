@@ -1,0 +1,7 @@
+.gradle
+build
+HELP.md
+*.iml
+.idea
+src/main/resources/application-prod.properties
+src/main/resources/application-demo.properties

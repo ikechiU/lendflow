@@ -1,0 +1,20 @@
+# Demo profile: public demo behaviour (one-click logins, in-app Outbox, nightly reset).
+# NOT committed, NOT packaged into the jar or image.
+# On the server, the real copy lives at $DEPLOY_PATH/config/application-demo.properties.
+# Template: deploy/config/application-demo.properties.example
+#
+# The app.demo.* keys are read by features that are not built yet; they are listed
+# here so the profile's shape is settled up front.
+
+# Nightly wipe and reseed at 03:00 UTC.
+app.demo.reset-cron=0 0 3 * * *
+app.demo.reset-zone=UTC
+
+# Automatic return to today after this long without a clock change (only when offset_days != 0).
+app.demo.idle-reset-minutes=60
+
+# Fixed seed so screenshots and the Loom video match after every reset.
+app.demo.seed=20261207
+
+# Notifications go to the in-app Outbox; nothing is emailed.
+app.demo.outbox-only=true

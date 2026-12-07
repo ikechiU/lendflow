@@ -1,0 +1,104 @@
+# Deploying LendFlow
+
+Every push to `main` runs [`.github/workflows/ci-cd.yml`](../.github/workflows/ci-cd.yml):
+
+1. **Test.** Backend JUnit + Testcontainers, frontend lint, Vitest and build.
+2. **Images.** Build both images, tag them with the commit SHA and `latest`, push to GHCR
+   (`ghcr.io/ikechiu/lendflow-backend`, `ghcr.io/ikechiu/lendflow-frontend`).
+3. **Deploy.** Copy `docker-compose.yml` and `deploy.sh` to the server and run
+   `deploy.sh <sha>` (`docker compose pull && docker compose up -d`). Flyway migrates on startup.
+4. **Verify.** Poll `https://lendflow.ikechi.dev/api/health` for 60 s. If it never reports `UP`,
+   run `deploy.sh --rollback` to return to the previous SHA, and fail the job.
+
+Pull requests run step 1 only.
+
+## One-time setup
+
+Do these once before the first push that should deploy.
+
+### 1. GitHub repository settings
+
+**Secrets** (Settings → Secrets and variables → Actions → Secrets):
+
+| Secret | Value |
+|---|---|
+| `DEPLOY_HOST` | ikechi-prod's IP address or host name (not proxied through Cloudflare) |
+| `DEPLOY_USER` | SSH user that can run `docker` (in the `docker` group) |
+| `DEPLOY_SSH_KEY` | Private key of a dedicated deploy key pair (`ssh-keygen -t ed25519 -C lendflow-deploy -f lendflow_deploy`) |
+| `DEPLOY_KNOWN_HOSTS` | Output of `ssh-keyscan -t ed25519 <DEPLOY_HOST>`, so the runner can verify the host |
+
+**Variables** (optional; same page → Variables):
+
+| Variable | Default |
+|---|---|
+| `DEPLOY_PATH` | `/opt/lendflow` |
+| `DEPLOY_PORT` | `22` |
+
+The deploy job uses a `production` environment. GitHub creates it on the first run; you can
+add required reviewers to it later.
+
+### 2. Server (ikechi-prod)
+
+```bash
+# Deploy key: allow the pipeline to log in
+cat lendflow_deploy.pub >> ~/.ssh/authorized_keys
+
+# App folder and secrets
+sudo mkdir -p /opt/lendflow && sudo chown "$USER" /opt/lendflow
+cp .env.example /opt/lendflow/.env && chmod 600 /opt/lendflow/.env   # then fill it in
+
+# Database and user in the shared Postgres 16 container
+docker exec -it <postgres-container> psql -U postgres \
+  -c "CREATE USER lendflow WITH PASSWORD '<strong password>';" \
+  -c "CREATE DATABASE lendflow OWNER lendflow;"
+
+# Find the Docker network the Postgres container is on; put it in .env as DB_NETWORK
+docker inspect <postgres-container> --format '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}'
+```
+
+In `/opt/lendflow/.env`, set `DB_NETWORK` to that network and make the host in
+`SPRING_DATASOURCE_URL` the Postgres container's name.
+
+**Profile config.** `application-prod.properties` and `application-demo.properties` are not in
+git, the jar or the image. The server keeps its own copies, which Compose mounts at `/app/config`:
+
+```bash
+mkdir -p /opt/lendflow/config && chmod 700 /opt/lendflow/config
+# copy deploy/config/*.example from the repo, drop the .example suffix, fill in values
+scp deploy/config/application-prod.properties.example  prod:/opt/lendflow/config/application-prod.properties
+scp deploy/config/application-demo.properties.example  prod:/opt/lendflow/config/application-demo.properties
+```
+
+Variables in `.env` take precedence over these files. Locally, keep your own copies in
+`backend/src/main/resources/` (git-ignored) so `bootRun` and tests pick them up.
+
+**Image access.** GHCR packages are private by default. Either make both packages public after
+the first push (GitHub → Packages → package settings → Change visibility), or log the server in
+once with a token that has only `read:packages`:
+
+```bash
+echo <token> | docker login ghcr.io -u ikechiU --password-stdin
+```
+
+Until one of these is done, the first deploy fails at `docker compose pull`.
+
+### 3. Host Nginx and Cloudflare
+
+```bash
+sudo cp nginx/lendflow.ikechi.dev.conf /etc/nginx/sites-available/
+sudo ln -s /etc/nginx/sites-available/lendflow.ikechi.dev.conf /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+In Cloudflare: a proxied DNS record for `lendflow`, a cache rule that bypasses `/api/*` and
+caches `/assets/*`, and no WAF rule or bot challenge on `/api/v1/webhooks/stripe`.
+
+## Operating
+
+```bash
+cd /opt/lendflow
+cat .current-tag .previous-tag     # what is running, what a rollback returns to
+./deploy.sh --rollback             # manual rollback
+./deploy.sh <sha>                  # redeploy a specific commit
+docker compose logs -f backend
+```

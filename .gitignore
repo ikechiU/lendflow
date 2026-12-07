@@ -16,3 +16,7 @@ backend/.gradle/
 # frontend
 frontend/node_modules/
 frontend/dist/
+
+# environment-specific Spring config (real copies live on the server)
+backend/src/main/resources/application-prod.properties
+backend/src/main/resources/application-demo.properties

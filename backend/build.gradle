@@ -74,3 +74,16 @@ dependencies {
 tasks.named('test') {
 	useJUnitPlatform()
 }
+
+// Only the executable Boot jar; no "-plain" jar next to it.
+tasks.named('jar') {
+	enabled = false
+}
+
+// Environment-specific config is supplied at runtime (mounted into /app/config),
+// never packaged. Local runs and tests still see it on the classpath.
+def externalConfig = ['application-prod.properties', 'application-demo.properties']
+
+tasks.named('bootJar') {
+	exclude externalConfig
+}

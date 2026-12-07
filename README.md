@@ -2,7 +2,7 @@
 
 **A loan origination and servicing platform: online applications, maker-checker approvals, flat and reducing-balance schedules, Stripe repayments and portfolio-at-risk analytics.**
 
-Built with Java 21 · Spring Boot 3 · PostgreSQL 16 · React · TypeScript · Docker
+Built with Java 21 · Spring Boot 4 · PostgreSQL 16 · React · TypeScript · Docker
 
 > 🚧 **Status: in active development.** The live demo goes up at **[lendflow.ikechi.dev](https://lendflow.ikechi.dev)** with one-click demo logins. Progress is tracked in the [roadmap](#roadmap) below.
 
@@ -33,7 +33,7 @@ LendFlow covers the full life of a loan, from the borrower's application to the 
 
 | Layer | Technology |
 |---|---|
-| Backend | Java 21, Spring Boot 3, Spring Security (JWT), Spring Data JPA, Flyway, springdoc-openapi |
+| Backend | Java 21, Spring Boot 4, Spring Security (JWT), Spring Data JPA, Flyway, springdoc-openapi |
 | Database | PostgreSQL 16 |
 | Frontend | React, Vite, TypeScript, Tailwind CSS, shadcn/ui, TanStack Query, React Hook Form + Zod, Recharts |
 | Payments | Stripe Checkout and webhooks (test mode) |

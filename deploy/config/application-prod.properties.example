@@ -1,0 +1,21 @@
+# Production profile. NOT committed, NOT packaged into the jar or image.
+# On the server, the real copy lives at $DEPLOY_PATH/config/application-prod.properties
+# and is mounted into the container at /app/config/.
+# Template: deploy/config/application-prod.properties.example
+
+# Database (environment variables in .env override these).
+spring.datasource.url=jdbc:postgresql://postgres:5432/lendflow
+spring.datasource.username=lendflow
+spring.datasource.password=change-me
+
+# Fail fast on schema drift; never let Hibernate touch the schema.
+spring.jpa.hibernate.ddl-auto=validate
+spring.flyway.validate-on-migrate=true
+
+# Quieter logs in production.
+logging.level.root=INFO
+logging.level.org.hibernate.SQL=WARN
+
+# Do not leak stack traces or exception messages in error responses.
+server.error.include-stacktrace=never
+server.error.include-message=never
