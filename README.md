@@ -137,7 +137,7 @@ Every push to `main` runs the GitHub Actions pipeline:
 ## Roadmap
 
 **v1: first public release**
-- [ ] Repository, CI/CD and health endpoint live at lendflow.ikechi.dev
+- [x] Repository, CI/CD and health endpoint live at lendflow.ikechi.dev
 - [ ] Schedule engine (flat and reducing balance), APR and golden-vector tests
 - [ ] Authentication, roles and one-click demo logins
 - [ ] Loan products, applications and the approval workflow with maker-checker
