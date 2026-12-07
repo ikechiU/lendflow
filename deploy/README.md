@@ -72,6 +72,16 @@ scp deploy/config/application-demo.properties.example  prod:/opt/apps/lendflow/c
 Variables in `.env` take precedence over these files. Locally, keep your own copies in
 `backend/src/main/resources/` (git-ignored) so `bootRun` and tests pick them up.
 
+**JWT secret.** The backend will not start under the `prod` profile without `APP_AUTH_JWT_SECRET`
+in `.env` (at least 32 characters). Generate one on the server and append it:
+
+```bash
+echo "APP_AUTH_JWT_SECRET=$(openssl rand -base64 48)" >> /opt/apps/lendflow/.env
+```
+
+Changing it signs everyone out of their current access token; refresh cookies keep working, so
+browsers recover on their next refresh.
+
 **Image access.** GHCR packages are private by default. Either make both packages public after
 the first push (GitHub → Packages → package settings → Change visibility), or log the server in
 once with a token that has only `read:packages`:

@@ -1,5 +1,6 @@
 package dev.ikechi.lendflow.config;
 
+import dev.ikechi.lendflow.auth.UserJwtAuthenticationConverter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -7,20 +8,22 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
+import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 
 /**
- * Baseline security for the API. Stateless, no sessions and no form login.
- * Public: health, API docs and the loan calculator. JWT authentication is added
- * with the auth feature.
+ * API security. Stateless: no sessions, no form login. Requests authenticate with a short-lived
+ * JWT access token in the Authorization header; the refresh token travels only in an HttpOnly
+ * cookie scoped to /api/v1/auth. Public: health, API docs, the loan calculator and sign-in.
  */
 @Configuration
 @EnableMethodSecurity
 public class SecurityConfig {
 
 	@Bean
-	SecurityFilterChain apiSecurity(HttpSecurity http) throws Exception {
+	SecurityFilterChain apiSecurity(HttpSecurity http, UserJwtAuthenticationConverter jwtConverter) throws Exception {
 		http
 			.csrf(csrf -> csrf.disable())
 			.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -31,10 +34,32 @@ public class SecurityConfig {
 				.requestMatchers("/api/health", "/api/health/**").permitAll()
 				.requestMatchers("/api/docs", "/api/docs/**", "/api/swagger-ui/**").permitAll()
 				.requestMatchers(HttpMethod.POST, "/api/v1/schedule/preview").permitAll()
+				// Sign-in endpoints. demo-login is only mapped when the demo profile is active.
+				.requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login",
+						"/api/v1/auth/refresh", "/api/v1/auth/logout", "/api/v1/auth/demo-login").permitAll()
 				// Lets error responses keep their real status instead of becoming 401.
 				.requestMatchers("/error").permitAll()
-				.anyRequest().authenticated());
+				.anyRequest().authenticated())
+			// Access tokens: Authorization: Bearer <JWT>, HS256, 15 minutes.
+			.oauth2ResourceServer(oauth -> oauth
+				.bearerTokenResolver(bearerTokenResolver())
+				.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtConverter)));
 		return http.build();
+	}
+
+	/**
+	 * Ignores the Authorization header on sign-in endpoints and the public calculator, so a stale or
+	 * expired access token cannot block a refresh, a new login or a price quote.
+	 */
+	static BearerTokenResolver bearerTokenResolver() {
+		DefaultBearerTokenResolver standard = new DefaultBearerTokenResolver();
+		return request -> {
+			String path = request.getRequestURI();
+			if (path.startsWith("/api/v1/auth/") || path.equals("/api/v1/schedule/preview")) {
+				return null;
+			}
+			return standard.resolve(request);
+		};
 	}
 
 }

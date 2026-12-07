@@ -23,7 +23,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Per-client rate limits (Bucket4j, keyed on X-Real-IP). Each rule has its own bucket per IP.
- * Login, register and checkout limits join {@link #RULES} with their features.
+ * The checkout limit joins {@link #RULES} with Stripe repayments.
  */
 @Component
 public class RateLimitFilter extends OncePerRequestFilter {
@@ -33,7 +33,10 @@ public class RateLimitFilter extends OncePerRequestFilter {
 	}
 
 	static final List<Rule> RULES = List.of(
-			new Rule("schedule-preview", "POST", "/api/v1/schedule/preview", 60, Duration.ofMinutes(1)));
+			new Rule("schedule-preview", "POST", "/api/v1/schedule/preview", 60, Duration.ofMinutes(1)),
+			new Rule("login", "POST", "/api/v1/auth/login", 10, Duration.ofMinutes(1)),
+			new Rule("demo-login", "POST", "/api/v1/auth/demo-login", 10, Duration.ofMinutes(1)),
+			new Rule("register", "POST", "/api/v1/auth/register", 5, Duration.ofHours(1)));
 
 	private final Cache<String, Bucket> buckets = Caffeine.newBuilder()
 		.expireAfterAccess(Duration.ofHours(1))

@@ -33,6 +33,13 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 		return ResponseEntity.badRequest().headers(headers).body(problem);
 	}
 
+	@ExceptionHandler(ApiProblemException.class)
+	ProblemDetail handleApiProblem(ApiProblemException ex) {
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(ex.status(), ex.getMessage());
+		problem.setTitle(ex.title());
+		return problem;
+	}
+
 	/** Domain rules that well-formed input can still break (e.g. fee larger than the principal): 422. */
 	@ExceptionHandler(IllegalArgumentException.class)
 	ProblemDetail handleDomainRule(IllegalArgumentException ex) {
