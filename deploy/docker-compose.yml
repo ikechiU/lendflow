@@ -40,7 +40,7 @@ volumes:
   uploads:
 
 networks:
-  # The Docker network the shared Postgres 16 container is attached to.
+  # The shared Docker network on ikechi-prod that the Postgres 16 container is on.
   db:
     external: true
-    name: ${DB_NETWORK:-postgres}
+    name: ${DB_NETWORK:-apps}
