@@ -152,7 +152,7 @@ Every push to `main` runs the GitHub Actions pipeline:
 **v1: first public release**
 - [x] Repository, CI/CD and health endpoint live at lendflow.ikechi.dev
 - [x] Schedule engine (flat and reducing balance), APR and golden-vector tests
-- [ ] Authentication, roles and one-click demo logins
+- [x] Authentication, roles and one-click demo logins
 - [ ] Loan products, applications and the approval workflow with maker-checker
 - [ ] Disbursement, repayments and payment allocation
 - [ ] Daily servicing job: overdue flags, late fees and days past due

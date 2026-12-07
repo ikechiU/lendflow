@@ -3,6 +3,10 @@ package dev.ikechi.lendflow.web;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import dev.ikechi.lendflow.domain.application.IllegalTransitionException;
+import dev.ikechi.lendflow.domain.application.MakerCheckerViolation;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -37,6 +41,35 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 	ProblemDetail handleApiProblem(ApiProblemException ex) {
 		ProblemDetail problem = ProblemDetail.forStatusAndDetail(ex.status(), ex.getMessage());
 		problem.setTitle(ex.title());
+		if (!ex.errors().isEmpty()) {
+			problem.setProperty("errors", ex.errors());
+		}
+		return problem;
+	}
+
+	/** A status change the application state machine forbids, e.g. approving a declined application. */
+	@ExceptionHandler(IllegalTransitionException.class)
+	ProblemDetail handleIllegalTransition(IllegalTransitionException ex) {
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+		problem.setTitle("Not allowed in this status");
+		problem.setProperty("status", ex.from().name());
+		return problem;
+	}
+
+	@ExceptionHandler(MakerCheckerViolation.class)
+	ProblemDetail handleMakerChecker(MakerCheckerViolation ex) {
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
+		problem.setTitle("Maker-checker rule");
+		problem.setProperty("reason", ex.reason().name());
+		return problem;
+	}
+
+	/** Two people changed the same record at once; the loser retries with fresh data. */
+	@ExceptionHandler({ OptimisticLockingFailureException.class, DataIntegrityViolationException.class })
+	ProblemDetail handleConflict(RuntimeException ex) {
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
+				"Someone else changed this record at the same time. Reload and try again.");
+		problem.setTitle("Conflicting change");
 		return problem;
 	}
 

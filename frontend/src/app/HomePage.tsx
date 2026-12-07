@@ -1,11 +1,32 @@
 import { useSession } from '@/auth/useSession'
 import { roleLabel } from '@/auth/roles'
+import { Link } from 'react-router'
+import { buttonVariants } from '@/components/ui/button-variants'
 import { Card } from '@/components/ui/card'
 
+const START: Record<string, { title: string; text: string; to: string; cta: string }[]> = {
+  BORROWER: [
+    { title: 'Apply for a loan', text: 'Four steps. See your payment, APR and schedule before you submit.', to: '/app/apply', cta: 'Start an application' },
+    { title: 'Your applications', text: 'Drafts, submitted applications and decisions.', to: '/app/applications', cta: 'View applications' },
+  ],
+  LOAN_OFFICER: [
+    {
+      title: 'Review the queue',
+      text: 'Approve or decline with a note. Above your limit, your approval is the first of two.',
+      to: '/app/applications',
+      cta: 'Open the queue',
+    },
+  ],
+  ADMIN: [
+    { title: 'Second approvals', text: 'Applications an officer approved above their limit wait for you.', to: '/app/applications?tab=second', cta: 'Review second approvals' },
+    { title: 'Loan products', text: 'Rates, fees, ranges and late fees for new applications.', to: '/app/products', cta: 'Manage products' },
+  ],
+}
+
 const NEXT_UP: Record<string, string[]> = {
-  BORROWER: ['Apply for a loan in four steps', 'See your repayment schedule and APR', 'Pay an installment by card'],
-  LOAN_OFFICER: ['Review the application queue', 'Approve or decline with a note', 'Record repayments'],
-  ADMIN: ['Give second approvals above an officer’s limit', 'Watch PAR on the dashboard', 'Fast-forward the time machine'],
+  BORROWER: ['Pay an installment by card', 'See each payment’s split into interest and principal'],
+  LOAN_OFFICER: ['Disburse approved loans', 'Record repayments'],
+  ADMIN: ['Watch PAR on the dashboard', 'Fast-forward the time machine'],
 }
 
 export function HomePage() {
@@ -18,6 +39,17 @@ export function HomePage() {
         <p className="text-sm font-medium text-brand">{roleLabel(user.role)}</p>
         <h1 className="text-3xl font-semibold">Welcome, {user.fullName.split(' ')[0]}</h1>
       </header>
+      <div className="grid gap-4 md:grid-cols-2">
+        {(START[user.role] ?? []).map((item) => (
+          <Card key={item.to} className="flex flex-col gap-3 p-6">
+            <h2 className="text-lg font-semibold">{item.title}</h2>
+            <p className="flex-1 text-sm text-muted-foreground">{item.text}</p>
+            <Link to={item.to} className={buttonVariants({ variant: 'brand', className: 'self-start' })}>
+              {item.cta}
+            </Link>
+          </Card>
+        ))}
+      </div>
       <div className="grid gap-4 md:grid-cols-2">
         <Card className="space-y-3 p-6">
           <h2 className="text-lg font-semibold">Your account</h2>

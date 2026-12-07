@@ -1,18 +1,15 @@
 package dev.ikechi.lendflow.schedule;
 
 import java.math.BigDecimal;
-import java.math.MathContext;
-import java.math.RoundingMode;
 import java.time.LocalDate;
 
 import dev.ikechi.lendflow.config.AppProperties;
 import dev.ikechi.lendflow.domain.finance.BusinessClock;
-import dev.ikechi.lendflow.domain.finance.CostOfBorrowing;
 import dev.ikechi.lendflow.domain.finance.FeeType;
 import dev.ikechi.lendflow.domain.finance.LoanQuote;
 import dev.ikechi.lendflow.domain.finance.LoanTerms;
 import dev.ikechi.lendflow.domain.finance.OriginationFee;
-import dev.ikechi.lendflow.domain.finance.RepaymentSchedule;
+import dev.ikechi.lendflow.web.Percent;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -30,8 +27,6 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Schedule")
 public class SchedulePreviewController {
 
-	private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
-
 	private final BusinessClock clock;
 
 	private final AppProperties properties;
@@ -48,19 +43,7 @@ public class SchedulePreviewController {
 		LoanTerms terms = new LoanTerms(request.principal(), fromPercent(request.annualRatePercent()),
 				request.termCount(), request.frequency(), request.method(), fee(request.fee()), disbursed);
 
-		LoanQuote quote = LoanQuote.of(terms);
-		RepaymentSchedule schedule = quote.schedule();
-		CostOfBorrowing cost = quote.cost();
-		BigDecimal cap = properties.finance().aprWarningCap();
-
-		return new SchedulePreviewResponse("USD", terms.principal(), schedule.installmentAmount(),
-				schedule.totalInterest(), cost.fee(), cost.netDisbursed(), cost.financeCharge(),
-				cost.totalOfPayments(), toPercent(cost.apr()), toPercent(cap).stripTrailingZeros(),
-				cost.aprExceeds(cap), disbursed,
-				schedule.installments().stream()
-					.map(i -> new SchedulePreviewResponse.Row(i.number(), i.dueDate(), i.principal(), i.interest(),
-							i.amount(), i.balanceAfter()))
-					.toList());
+		return SchedulePreviewResponse.of(terms, LoanQuote.of(terms), properties.finance().aprWarningCap());
 	}
 
 	private static OriginationFee fee(SchedulePreviewRequest.Fee fee) {
@@ -72,11 +55,7 @@ public class SchedulePreviewController {
 	}
 
 	private static BigDecimal fromPercent(BigDecimal percent) {
-		return percent.divide(HUNDRED, MathContext.DECIMAL128);
-	}
-
-	private static BigDecimal toPercent(BigDecimal fraction) {
-		return fraction.multiply(HUNDRED).setScale(4, RoundingMode.HALF_UP);
+		return Percent.toFraction(percent);
 	}
 
 }

@@ -13,7 +13,19 @@ export const routes: RouteObject[] = [
   {
     path: '/app',
     lazy: () => import('@/app/RequireAuth').then((m) => ({ Component: m.RequireAuth })),
-    children: [{ index: true, lazy: () => import('@/app/HomePage').then((m) => ({ Component: m.HomePage })) }],
+    children: [
+      { index: true, lazy: () => import('@/app/HomePage').then((m) => ({ Component: m.HomePage })) },
+      { path: 'apply/:id?', lazy: () => import('@/app/applications/ApplyPage').then((m) => ({ Component: m.ApplyPage })) },
+      {
+        path: 'applications',
+        lazy: () => import('@/app/applications/ApplicationsPage').then((m) => ({ Component: m.ApplicationsPage })),
+      },
+      {
+        path: 'applications/:id',
+        lazy: () => import('@/app/applications/ApplicationPage').then((m) => ({ Component: m.ApplicationPage })),
+      },
+      { path: 'products', lazy: () => import('@/app/products/ProductsPage').then((m) => ({ Component: m.ProductsPage })) },
+    ],
   },
   { path: '*', element: <NotFoundPage /> },
 ]

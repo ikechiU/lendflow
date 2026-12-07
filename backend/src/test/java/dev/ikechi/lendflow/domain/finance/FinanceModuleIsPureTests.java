@@ -10,10 +10,11 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 
-/** The money math must stay plain Java (ArchUnit takes over this check in v1.1). */
+/** The money math and application rules must stay plain Java (ArchUnit takes over this check in v1.1). */
 class FinanceModuleIsPureTests {
 
-	private static final Path SOURCES = Path.of("src/main/java/dev/ikechi/lendflow/domain/finance");
+	private static final List<Path> SOURCES = List.of(Path.of("src/main/java/dev/ikechi/lendflow/domain/finance"),
+			Path.of("src/main/java/dev/ikechi/lendflow/domain/application"));
 
 	private static final List<String> FORBIDDEN = List.of("import org.springframework", "import jakarta.persistence",
 			"import org.hibernate", "import java.sql", "LocalDate.now(", "Instant.now(", "System.currentTimeMillis(",
@@ -21,13 +22,15 @@ class FinanceModuleIsPureTests {
 
 	@Test
 	void hasNoFrameworkDatabaseOrSystemClockDependencies() throws IOException {
-		try (Stream<Path> files = Files.walk(SOURCES)) {
-			List<Path> sources = files.filter(p -> p.toString().endsWith(".java")).toList();
-			assertThat(sources).isNotEmpty();
-			for (Path file : sources) {
-				String code = Files.readString(file);
-				for (String forbidden : FORBIDDEN) {
-					assertThat(code).as(file.getFileName() + " must not use " + forbidden).doesNotContain(forbidden);
+		for (Path root : SOURCES) {
+			try (Stream<Path> files = Files.walk(root)) {
+				List<Path> sources = files.filter(p -> p.toString().endsWith(".java")).toList();
+				assertThat(sources).as(root.toString()).isNotEmpty();
+				for (Path file : sources) {
+					String code = Files.readString(file);
+					for (String forbidden : FORBIDDEN) {
+						assertThat(code).as(file.getFileName() + " must not use " + forbidden).doesNotContain(forbidden);
+					}
 				}
 			}
 		}

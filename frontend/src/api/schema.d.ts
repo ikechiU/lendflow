@@ -4,6 +4,42 @@
  */
 
 export interface paths {
+    "/api/v1/products/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One loan product */
+        get: operations["get"];
+        /** Replace a loan product's terms (admin). Send the version you edited. */
+        put: operations["update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/applications/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detail with schedule, DTI breakdown, approvals and timeline (owner, officer, admin) */
+        get: operations["get_1"];
+        /** Save a draft (borrower, owner). Replaces every draft field. */
+        put: operations["update_1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schedule/preview": {
         parameters: {
             query?: never;
@@ -15,6 +51,24 @@ export interface paths {
         put?: never;
         /** Price a loan: schedule, APR, fees and total cost of borrowing. No login needed. */
         post: operations["preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Loan products. Borrowers and officers see active ones; admins can add includeInactive=true */
+        get: operations["list"];
+        put?: never;
+        /** Create a loan product (admin) */
+        post: operations["create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -106,6 +160,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Applications: a borrower's own, or the queue for officers and admins (no drafts) */
+        get: operations["list_1"];
+        put?: never;
+        /** Start a draft application (borrower) */
+        post: operations["create_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/applications/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw a draft or an undecided application (borrower, owner) */
+        post: operations["withdraw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/applications/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit a complete draft; prices it and snapshots the product terms (borrower, owner) */
+        post: operations["submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/applications/{id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline with a note (officer, admin) */
+        post: operations["decline"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/applications/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve. Returns APPROVED, or PENDING_SECOND_APPROVAL above the approver's limit */
+        post: operations["approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -115,6 +255,23 @@ export interface paths {
         };
         /** The signed-in user: role and approval limit */
         get: operations["me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/applications/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Number of applications per status, for the queue tabs (officer, admin) */
+        get: operations["counts"];
         put?: never;
         post?: never;
         delete?: never;
@@ -135,6 +292,255 @@ export interface components {
             type: "PERCENT" | "FLAT";
             /** @example 2.5 */
             value: number;
+        };
+        ProductRequest: {
+            /**
+             * @description Unique code, fixed once created
+             * @example PERSONAL_36
+             */
+            code: string;
+            /** @example Personal loan */
+            name: string;
+            /** @example Fixed monthly payments for up to 3 years. */
+            description?: string;
+            /** @example 1000 */
+            minAmount: number;
+            /** @example 35000 */
+            maxAmount: number;
+            /**
+             * Format: int32
+             * @example 6
+             */
+            minTerm: number;
+            /**
+             * Format: int32
+             * @example 36
+             */
+            maxTerm: number;
+            /**
+             * @example MONTHLY
+             * @enum {string}
+             */
+            frequency: "MONTHLY" | "WEEKLY";
+            /**
+             * @example REDUCING_BALANCE
+             * @enum {string}
+             */
+            interestMethod: "FLAT" | "REDUCING_BALANCE";
+            /**
+             * @description Nominal annual rate in percent
+             * @example 12.99
+             */
+            annualRatePercent: number;
+            fee?: components["schemas"]["Fee"];
+            /**
+             * Format: int32
+             * @description Days after a due date before the late fee applies
+             * @example 3
+             */
+            graceDays: number;
+            /**
+             * @description One-time late fee, percent of the overdue installment
+             * @example 5
+             */
+            lateFeePercent: number;
+            active: boolean;
+            /**
+             * Format: int64
+             * @description Required when updating: the version you edited
+             */
+            version?: number;
+        };
+        ProductResponse: {
+            /** Format: int64 */
+            id?: number;
+            code?: string;
+            name?: string;
+            description?: string;
+            minAmount?: number;
+            maxAmount?: number;
+            /** Format: int32 */
+            minTerm?: number;
+            /** Format: int32 */
+            maxTerm?: number;
+            /** @enum {string} */
+            frequency?: "MONTHLY" | "WEEKLY";
+            /** @enum {string} */
+            interestMethod?: "FLAT" | "REDUCING_BALANCE";
+            annualRatePercent?: number;
+            fee?: components["schemas"]["Fee"];
+            /** Format: int32 */
+            graceDays?: number;
+            lateFeePercent?: number;
+            active?: boolean;
+            /** Format: int64 */
+            version?: number;
+            /** @description Highest APR any allowed amount and term can produce, in percent */
+            maxAprPercent?: number;
+            /** @description True when maxAprPercent is above the APR warning cap */
+            aprWarning?: boolean;
+        };
+        DraftRequest: {
+            /**
+             * Format: int64
+             * @example 1
+             */
+            productId: number;
+            /** @example 8000 */
+            amount?: number;
+            /**
+             * Format: int32
+             * @example 24
+             */
+            termCount?: number;
+            /** @example Consolidate two credit cards */
+            purpose?: string;
+            /** @enum {string} */
+            employmentStatus?: "EMPLOYED" | "SELF_EMPLOYED" | "RETIRED" | "STUDENT" | "UNEMPLOYED";
+            /**
+             * @description Gross monthly income
+             * @example 6200
+             */
+            monthlyIncome?: number;
+            /**
+             * @description Other debt payments per month
+             * @example 450
+             */
+            monthlyDebtPayments?: number;
+            /**
+             * @description Rent or mortgage per month
+             * @example 1600
+             */
+            housingPayment?: number;
+        };
+        Actions: {
+            canEdit?: boolean;
+            canSubmit?: boolean;
+            canWithdraw?: boolean;
+            canApprove?: boolean;
+            canDecline?: boolean;
+            /** @enum {string} */
+            approveOutcome?: "DRAFT" | "SUBMITTED" | "PENDING_SECOND_APPROVAL" | "APPROVED" | "DECLINED" | "WITHDRAWN";
+            blockedReason?: string;
+        };
+        ApplicationDetail: {
+            /** Format: int64 */
+            id?: number;
+            /** @enum {string} */
+            status?: "DRAFT" | "SUBMITTED" | "PENDING_SECOND_APPROVAL" | "APPROVED" | "DECLINED" | "WITHDRAWN";
+            borrower?: components["schemas"]["Person"];
+            product?: components["schemas"]["ProductSummary"];
+            amount?: number;
+            /** Format: int32 */
+            termCount?: number;
+            purpose?: string;
+            /** @enum {string} */
+            employmentStatus?: "EMPLOYED" | "SELF_EMPLOYED" | "RETIRED" | "STUDENT" | "UNEMPLOYED";
+            monthlyIncome?: number;
+            monthlyDebtPayments?: number;
+            housingPayment?: number;
+            /** @description Schedule and disclosure, priced as if disbursed today; null until amount and term are set */
+            quote?: components["schemas"]["SchedulePreviewResponse"];
+            /** @description Null until the quote and the income and debt figures are set */
+            dti?: components["schemas"]["Dti"];
+            /** @description Fields still needed before a draft can be submitted */
+            missingFields?: string[];
+            approvals?: components["schemas"]["Approval"][];
+            timeline?: components["schemas"]["TimelineEntry"][];
+            actions?: components["schemas"]["Actions"];
+            /** Format: date-time */
+            submittedAt?: string;
+            /** Format: date-time */
+            decidedAt?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: int64 */
+            version?: number;
+        };
+        Approval: {
+            /** Format: int32 */
+            level?: number;
+            /** @enum {string} */
+            decision?: "APPROVED" | "DECLINED";
+            approver?: components["schemas"]["Person"];
+            note?: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        Dti: {
+            monthlyIncome?: number;
+            existingMonthlyDebt?: number;
+            housingPayment?: number;
+            monthlyInstallment?: number;
+            totalMonthlyDebt?: number;
+            ratioPercent?: number;
+            /** @enum {string} */
+            band?: "GREEN" | "AMBER" | "RED";
+            greenMaxPercent?: number;
+            amberMaxPercent?: number;
+        };
+        Person: {
+            /** Format: int64 */
+            id?: number;
+            fullName?: string;
+            email?: string;
+        };
+        ProductSummary: {
+            /** Format: int64 */
+            id?: number;
+            code?: string;
+            name?: string;
+            /** @enum {string} */
+            frequency?: "MONTHLY" | "WEEKLY";
+            /** @enum {string} */
+            interestMethod?: "FLAT" | "REDUCING_BALANCE";
+            annualRatePercent?: number;
+            fee?: components["schemas"]["Fee"];
+            minAmount?: number;
+            maxAmount?: number;
+            /** Format: int32 */
+            minTerm?: number;
+            /** Format: int32 */
+            maxTerm?: number;
+        };
+        Row: {
+            /** Format: int32 */
+            number?: number;
+            /** Format: date */
+            dueDate?: string;
+            principal?: number;
+            interest?: number;
+            amount?: number;
+            balanceAfter?: number;
+        };
+        SchedulePreviewResponse: {
+            currency?: string;
+            principal?: number;
+            installmentAmount?: number;
+            totalInterest?: number;
+            fee?: number;
+            netDisbursed?: number;
+            totalCostOfBorrowing?: number;
+            totalOfPayments?: number;
+            aprPercent?: number;
+            aprCapPercent?: number;
+            aprExceedsCap?: boolean;
+            /** Format: date */
+            disbursementDate?: string;
+            installments?: components["schemas"]["Row"][];
+        };
+        TimelineEntry: {
+            action?: string;
+            /** @enum {string} */
+            fromStatus?: "DRAFT" | "SUBMITTED" | "PENDING_SECOND_APPROVAL" | "APPROVED" | "DECLINED" | "WITHDRAWN";
+            /** @enum {string} */
+            toStatus?: "DRAFT" | "SUBMITTED" | "PENDING_SECOND_APPROVAL" | "APPROVED" | "DECLINED" | "WITHDRAWN";
+            actorName?: string;
+            note?: string;
+            /** Format: date-time */
+            createdAt?: string;
         };
         SchedulePreviewRequest: {
             /** @example 10000 */
@@ -168,32 +574,6 @@ export interface components {
              * @example 2027-01-15
              */
             disbursementDate?: string;
-        };
-        Row: {
-            /** Format: int32 */
-            number?: number;
-            /** Format: date */
-            dueDate?: string;
-            principal?: number;
-            interest?: number;
-            amount?: number;
-            balanceAfter?: number;
-        };
-        SchedulePreviewResponse: {
-            currency?: string;
-            principal?: number;
-            installmentAmount?: number;
-            totalInterest?: number;
-            fee?: number;
-            netDisbursed?: number;
-            totalCostOfBorrowing?: number;
-            totalOfPayments?: number;
-            aprPercent?: number;
-            aprCapPercent?: number;
-            aprExceedsCap?: boolean;
-            /** Format: date */
-            disbursementDate?: string;
-            installments?: components["schemas"]["Row"][];
         };
         RegisterRequest: {
             /**
@@ -242,6 +622,52 @@ export interface components {
              */
             role: "BORROWER" | "LOAN_OFFICER" | "ADMIN";
         };
+        DeclineRequest: {
+            /** @example DTI above policy. */
+            note: string;
+        };
+        DecisionRequest: {
+            /** @example Income verified. */
+            note?: string;
+        };
+        ApplicationSummary: {
+            /** Format: int64 */
+            id?: number;
+            /** @enum {string} */
+            status?: "DRAFT" | "SUBMITTED" | "PENDING_SECOND_APPROVAL" | "APPROVED" | "DECLINED" | "WITHDRAWN";
+            borrowerName?: string;
+            productName?: string;
+            amount?: number;
+            /** Format: int32 */
+            termCount?: number;
+            /** @enum {string} */
+            frequency?: "MONTHLY" | "WEEKLY";
+            installmentAmount?: number;
+            dtiPercent?: number;
+            /** @enum {string} */
+            dtiBand?: "GREEN" | "AMBER" | "RED";
+            /** Format: date-time */
+            submittedAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
+        PageResponseApplicationSummary: {
+            items?: components["schemas"]["ApplicationSummary"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalItems?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        StatusCount: {
+            /** @enum {string} */
+            status?: "DRAFT" | "SUBMITTED" | "PENDING_SECOND_APPROVAL" | "APPROVED" | "DECLINED" | "WITHDRAWN";
+            /** Format: int64 */
+            count?: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -251,6 +677,102 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductResponse"];
+                };
+            };
+        };
+    };
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductResponse"];
+                };
+            };
+        };
+    };
+    get_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApplicationDetail"];
+                };
+            };
+        };
+    };
+    update_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApplicationDetail"];
+                };
+            };
+        };
+    };
     preview: {
         parameters: {
             query?: never;
@@ -271,6 +793,52 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SchedulePreviewResponse"];
+                };
+            };
+        };
+    };
+    list: {
+        parameters: {
+            query?: {
+                includeInactive?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductResponse"][];
+                };
+            };
+        };
+    };
+    create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductResponse"];
                 };
             };
         };
@@ -389,6 +957,150 @@ export interface operations {
             };
         };
     };
+    list_1: {
+        parameters: {
+            query?: {
+                status?: ("DRAFT" | "SUBMITTED" | "PENDING_SECOND_APPROVAL" | "APPROVED" | "DECLINED" | "WITHDRAWN")[];
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseApplicationSummary"];
+                };
+            };
+        };
+    };
+    create_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApplicationDetail"];
+                };
+            };
+        };
+    };
+    withdraw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApplicationDetail"];
+                };
+            };
+        };
+    };
+    submit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApplicationDetail"];
+                };
+            };
+        };
+    };
+    decline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeclineRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApplicationDetail"];
+                };
+            };
+        };
+    };
+    approve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApplicationDetail"];
+                };
+            };
+        };
+    };
     me: {
         parameters: {
             query?: never;
@@ -405,6 +1117,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MeResponse"];
+                };
+            };
+        };
+    };
+    counts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StatusCount"][];
                 };
             };
         };

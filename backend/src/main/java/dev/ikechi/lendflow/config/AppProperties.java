@@ -3,6 +3,8 @@ package dev.ikechi.lendflow.config;
 import java.math.BigDecimal;
 import java.time.ZoneId;
 
+import dev.ikechi.lendflow.domain.finance.DebtToIncome;
+
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
@@ -17,8 +19,18 @@ public record AppProperties(@DefaultValue Business business, @DefaultValue Finan
 	public record Business(@DefaultValue("America/Toronto") ZoneId timezone) {
 	}
 
-	/** @param aprWarningCap APR above which products and the calculator warn (fraction; 0.35 = 35%) */
-	public record Finance(@DefaultValue("0.35") BigDecimal aprWarningCap) {
+	/**
+	 * @param aprWarningCap APR above which products and the calculator warn (fraction; 0.35 = 35%)
+	 * @param dtiGreenMax   debt-to-income up to which affordability shows green (0.36 = 36%)
+	 * @param dtiAmberMax   debt-to-income up to which it shows amber; above is red (0.43 = 43%)
+	 */
+	public record Finance(@DefaultValue("0.35") BigDecimal aprWarningCap, @DefaultValue("0.36") BigDecimal dtiGreenMax,
+			@DefaultValue("0.43") BigDecimal dtiAmberMax) {
+
+		public DebtToIncome.Thresholds dtiThresholds() {
+			return new DebtToIncome.Thresholds(dtiGreenMax, dtiAmberMax);
+		}
+
 	}
 
 }

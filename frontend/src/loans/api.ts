@@ -1,0 +1,39 @@
+import { unwrap } from '@/api/call'
+import { api } from '@/api/client'
+import type {
+  ApplicationDetail,
+  ApplicationPage,
+  ApplicationStatus,
+  DraftRequest,
+  Product,
+  ProductRequest,
+  StatusCount,
+} from '@/api/types'
+
+export const products = {
+  list: (includeInactive = false) =>
+    unwrap<Product[]>(api.GET('/api/v1/products', { params: { query: { includeInactive } } })),
+  create: (body: ProductRequest) => unwrap<Product>(api.POST('/api/v1/products', { body })),
+  update: (id: number, body: ProductRequest) =>
+    unwrap<Product>(api.PUT('/api/v1/products/{id}', { params: { path: { id } }, body })),
+}
+
+const path = (id: number) => ({ params: { path: { id } } })
+
+export const applications = {
+  list: (status: ApplicationStatus[] = [], page = 0, size = 20) =>
+    unwrap<ApplicationPage>(
+      api.GET('/api/v1/applications', { params: { query: { status: status.length ? status : undefined, page, size } } }),
+    ),
+  counts: () => unwrap<StatusCount[]>(api.GET('/api/v1/applications/counts')),
+  get: (id: number) => unwrap<ApplicationDetail>(api.GET('/api/v1/applications/{id}', path(id))),
+  create: (body: DraftRequest) => unwrap<ApplicationDetail>(api.POST('/api/v1/applications', { body })),
+  save: (id: number, body: DraftRequest) =>
+    unwrap<ApplicationDetail>(api.PUT('/api/v1/applications/{id}', { ...path(id), body })),
+  submit: (id: number) => unwrap<ApplicationDetail>(api.POST('/api/v1/applications/{id}/submit', path(id))),
+  withdraw: (id: number) => unwrap<ApplicationDetail>(api.POST('/api/v1/applications/{id}/withdraw', path(id))),
+  approve: (id: number, note: string) =>
+    unwrap<ApplicationDetail>(api.POST('/api/v1/applications/{id}/approve', { ...path(id), body: { note: note || undefined } })),
+  decline: (id: number, note: string) =>
+    unwrap<ApplicationDetail>(api.POST('/api/v1/applications/{id}/decline', { ...path(id), body: { note } })),
+}
