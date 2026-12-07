@@ -22,10 +22,10 @@ Do these once before the first push that should deploy.
 
 | Secret | Value |
 |---|---|
-| `DEPLOY_HOST` | ikechi-prod's IP address or host name (not proxied through Cloudflare) |
-| `DEPLOY_USER` | SSH user that can run `docker` (in the `docker` group) |
-| `DEPLOY_SSH_KEY` | Private key of a dedicated deploy key pair (`ssh-keygen -t ed25519 -C lendflow-deploy -f lendflow_deploy`) |
-| `DEPLOY_KNOWN_HOSTS` | Output of `ssh-keyscan -t ed25519 <DEPLOY_HOST>`, so the runner can verify the host |
+| `SSH_HOST` | ikechi-prod's IP address or host name (not proxied through Cloudflare) |
+| `SSH_USER` | SSH user that can run `docker` (in the `docker` group) |
+| `SSH_KEY` | Private key of a dedicated deploy key pair (`ssh-keygen -t ed25519 -C lendflow-deploy -f lendflow_deploy`) |
+| `SSH_KNOWN_HOSTS` | Output of `ssh-keyscan -t ed25519 <SSH_HOST>`, so the runner can verify the host |
 
 **Variables** (optional; same page → Variables):
 
