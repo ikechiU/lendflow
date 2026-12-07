@@ -31,7 +31,7 @@ Do these once before the first push that should deploy.
 
 | Variable | Default |
 |---|---|
-| `DEPLOY_PATH` | `/opt/lendflow` |
+| `DEPLOY_PATH` | `/opt/apps/lendflow` |
 | `DEPLOY_PORT` | `22` |
 
 The deploy job uses a `production` environment. GitHub creates it on the first run; you can
@@ -44,8 +44,8 @@ add required reviewers to it later.
 cat lendflow_deploy.pub >> ~/.ssh/authorized_keys
 
 # App folder and secrets
-sudo mkdir -p /opt/lendflow && sudo chown "$USER" /opt/lendflow
-cp .env.example /opt/lendflow/.env && chmod 600 /opt/lendflow/.env   # then fill it in
+sudo mkdir -p /opt/apps/lendflow && sudo chown "$USER" /opt/apps/lendflow
+cp .env.example /opt/apps/lendflow/.env && chmod 600 /opt/apps/lendflow/.env   # then fill it in
 
 # Database and user in the shared Postgres 16 container
 docker exec -it <postgres-container> psql -U postgres \
@@ -56,17 +56,17 @@ docker exec -it <postgres-container> psql -U postgres \
 docker inspect <postgres-container> --format '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}'
 ```
 
-In `/opt/lendflow/.env`, set `DB_NETWORK` to that network and make the host in
+In `/opt/apps/lendflow/.env`, set `DB_NETWORK` to that network and make the host in
 `SPRING_DATASOURCE_URL` the Postgres container's name.
 
 **Profile config.** `application-prod.properties` and `application-demo.properties` are not in
 git, the jar or the image. The server keeps its own copies, which Compose mounts at `/app/config`:
 
 ```bash
-mkdir -p /opt/lendflow/config && chmod 700 /opt/lendflow/config
+mkdir -p /opt/apps/lendflow/config && chmod 700 /opt/apps/lendflow/config
 # copy deploy/config/*.example from the repo, drop the .example suffix, fill in values
-scp deploy/config/application-prod.properties.example  prod:/opt/lendflow/config/application-prod.properties
-scp deploy/config/application-demo.properties.example  prod:/opt/lendflow/config/application-demo.properties
+scp deploy/config/application-prod.properties.example  prod:/opt/apps/lendflow/config/application-prod.properties
+scp deploy/config/application-demo.properties.example  prod:/opt/apps/lendflow/config/application-demo.properties
 ```
 
 Variables in `.env` take precedence over these files. Locally, keep your own copies in
@@ -96,7 +96,7 @@ caches `/assets/*`, and no WAF rule or bot challenge on `/api/v1/webhooks/stripe
 ## Operating
 
 ```bash
-cd /opt/lendflow
+cd /opt/apps/lendflow
 cat .current-tag .previous-tag     # what is running, what a rollback returns to
 ./deploy.sh --rollback             # manual rollback
 ./deploy.sh <sha>                  # redeploy a specific commit
