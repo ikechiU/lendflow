@@ -71,6 +71,15 @@ dependencies {
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+// Golden vectors live outside backend/ so the TypeScript calculator can share them (v1.1).
+sourceSets {
+	test {
+		resources {
+			srcDir '../shared/finance'
+		}
+	}
+}
+
 tasks.named('test') {
 	useJUnitPlatform()
 }

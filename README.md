@@ -63,16 +63,28 @@ API documentation (Swagger UI) is served at **`/api/docs`**.
 
 | Rule | Behaviour |
 |---|---|
-| Periodic rate | Annual rate ÷ 12 (monthly) or ÷ 52 (weekly) |
+| Periodic rate | Annual rate ÷ 12 (monthly) or ÷ 52 (weekly). Simple periodic rates, not actual/365 day counts |
+| Precision | `BigDecimal` with `DECIMAL128` for every intermediate value; rounded half-up to cents only when stored or shown |
+| Due dates | One period after disbursement. Monthly dates keep the disbursement day and clamp to month end (Jan 31 → Feb 28 → Mar 31). Due dates do not roll off weekends or holidays in the demo |
+| Terms | Up to 360 monthly or 520 weekly installments. A loan too small for its term (an installment that would round to no principal) is rejected |
 | Flat method | Interest on the original principal for the whole term; the last installment absorbs rounding |
-| Reducing balance | Equal installments; interest on the opening balance; the final installment closes the loan to exactly 0.00 |
+| Reducing balance | Equal installments; interest on the opening balance; the final installment closes the loan to exactly 0.00, so it absorbs the compounded half-cent rounding of the level payment (about ±$1 on a 30-year 6% mortgage) |
 | APR | Solved for the rate that equates the net amount disbursed to the present value of all installments (Newton–Raphson with bisection fallback) |
 | Payment allocation | Oldest installment first; within an installment: penalty → interest → principal |
 | Late fee | One-time fee per installment after the product's grace period |
 | Affordability | Debt-to-income ratio, with configurable green / amber / red thresholds |
 | PAR*n* | Outstanding principal of loans more than *n* days past due ÷ total active outstanding principal |
 
-The full design, including every rule and decision, is in [`docs/technical-design.md`](docs/technical-design.md).
+The rules are proven by tests a reviewer can read: [golden vectors](shared/finance/golden-vectors.json) whose expected values come from an [independent reference implementation](shared/finance/reference/generate_golden_vectors.py) and published amortization tables, checked by [`GoldenVectorTests`](backend/src/test/java/dev/ikechi/lendflow/domain/finance/GoldenVectorTests.java), plus [invariant checks](backend/src/test/java/dev/ikechi/lendflow/domain/finance/ScheduleInvariantTests.java) across more than 1,400 schedules.
+
+Try it without logging in:
+
+```bash
+curl -s https://lendflow.ikechi.dev/api/v1/schedule/preview -H 'Content-Type: application/json' -d \
+  '{"principal": 10000, "annualRatePercent": 12, "termCount": 12, "frequency": "MONTHLY", "method": "REDUCING_BALANCE"}'
+```
+
+The full design, including every rule and decision, is in [`docs/`](docs/).
 
 ---
 
@@ -83,6 +95,7 @@ lendflow/
 ├── backend/            Spring Boot API
 │   └── src/main/java/.../domain/finance   pure money and schedule logic
 ├── frontend/           React app (Vite + TypeScript)
+├── shared/finance/     golden vectors shared by the Java engine and (v1.1) the TypeScript calculator
 ├── deploy/             Docker Compose for the server
 ├── docs/
 │   ├── technical-design.md
@@ -138,7 +151,7 @@ Every push to `main` runs the GitHub Actions pipeline:
 
 **v1: first public release**
 - [x] Repository, CI/CD and health endpoint live at lendflow.ikechi.dev
-- [ ] Schedule engine (flat and reducing balance), APR and golden-vector tests
+- [x] Schedule engine (flat and reducing balance), APR and golden-vector tests
 - [ ] Authentication, roles and one-click demo logins
 - [ ] Loan products, applications and the approval workflow with maker-checker
 - [ ] Disbursement, repayments and payment allocation
