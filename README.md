@@ -167,7 +167,8 @@ Every push to `main` runs the GitHub Actions pipeline:
 **v1.1: planned**
 - [ ] Client-side calculator engine sharing the backend's golden vectors
 - [ ] Dark theme
-- [ ] Collections view, mock credit bureau, early payoff quote
+- [x] Collections view and early payoff quote
+- [ ] Mock credit bureau
 - [ ] Playwright end-to-end tests, property-based tests, ArchUnit and CI performance budgets
 
 ---

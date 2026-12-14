@@ -44,8 +44,10 @@ public final class LoanDtos {
 
 	public record InstallmentRow(long id, int number, LocalDate dueDate, BigDecimal principalDue,
 			BigDecimal interestDue, BigDecimal penaltyDue, BigDecimal principalPaid, BigDecimal interestPaid,
-			BigDecimal penaltyPaid, BigDecimal amountDue, BigDecimal amountPaid, BigDecimal outstanding,
-			InstallmentView status, LocalDate paidOn) {
+			BigDecimal penaltyPaid,
+			@Schema(description = "Interest forgiven by an early payoff") BigDecimal interestWaived,
+			BigDecimal amountDue, BigDecimal amountPaid, BigDecimal outstanding, InstallmentView status,
+			LocalDate paidOn) {
 	}
 
 	public record AllocationRow(int installmentNumber, BigDecimal penalty, BigDecimal interest, BigDecimal principal) {
@@ -58,7 +60,29 @@ public final class LoanDtos {
 	/** What is owed and what has been paid, across the whole loan. */
 	public record Balances(BigDecimal principalOutstanding, BigDecimal interestOutstanding,
 			BigDecimal penaltyOutstanding, BigDecimal totalOutstanding, BigDecimal principalPaid,
-			BigDecimal interestPaid, BigDecimal penaltyPaid, BigDecimal totalPaid) {
+			BigDecimal interestPaid, BigDecimal penaltyPaid, BigDecimal totalPaid,
+			@Schema(description = "Interest forgiven by an early payoff") BigDecimal interestWaived) {
+	}
+
+	/**
+	 * What settling the loan in full costs today: everything already due, the running installment's
+	 * principal plus interest for the days elapsed, and the principal of later installments.
+	 */
+	public record PayoffQuote(long loanId,
+			@Schema(description = "The business date the quote is for; it is good through that day") LocalDate asOf,
+			BigDecimal principal, BigDecimal interest,
+			@Schema(description = "Unpaid late fees") BigDecimal fees, BigDecimal total,
+			@Schema(description = "Interest of later periods that paying off today saves") BigDecimal interestWaived,
+			@Schema(description = "What the remaining installments cost if paid as scheduled") BigDecimal scheduledRemaining,
+			@Schema(description = "The viewer is the borrower and card payments are set up") boolean canPayByCard,
+			@Schema(description = "The viewer is staff and can record a payoff received another way") boolean canRecord) {
+	}
+
+	/** A payoff received outside the app; the amount must equal today's quote. */
+	public record PayoffRequest(
+			@Schema(example = "2850.00") @NotNull @DecimalMin("0.01") @DecimalMax("10000000.00")
+			@Digits(integer = 8, fraction = 2) BigDecimal amount,
+			@Schema(example = "Bank transfer, ref 5520") @Size(max = 500) String note) {
 	}
 
 	public record NextDue(int number, LocalDate dueDate, BigDecimal amount) {

@@ -52,6 +52,10 @@ public class Installment {
 	@Column(name = "penalty_paid", nullable = false, precision = 19, scale = 2)
 	private BigDecimal penaltyPaid = Money.ZERO;
 
+	/** Interest forgiven by an early payoff. The schedule's interest_due never changes. */
+	@Column(name = "interest_waived", nullable = false, precision = 19, scale = 2)
+	private BigDecimal interestWaived = Money.ZERO;
+
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false, length = 10)
 	private InstallmentStatus status = InstallmentStatus.DUE;
@@ -76,7 +80,24 @@ public class Installment {
 	/** What is still owed, for the allocator. */
 	public PaymentAllocator.Outstanding outstanding() {
 		return new PaymentAllocator.Outstanding(id, number, penaltyDue.subtract(penaltyPaid),
-				interestDue.subtract(interestPaid), principalDue.subtract(principalPaid));
+				interestOwed(), principalDue.subtract(principalPaid));
+	}
+
+	private BigDecimal interestOwed() {
+		return interestDue.subtract(interestPaid).subtract(interestWaived);
+	}
+
+	/**
+	 * Forgives interest at payoff, before the payoff amount is applied. Never more than is still owed.
+	 */
+	public void waiveInterest(BigDecimal amount) {
+		if (status == InstallmentStatus.PAID) {
+			throw new IllegalStateException("installment " + number + " is already paid");
+		}
+		if (amount.signum() < 0 || amount.compareTo(interestOwed()) > 0) {
+			throw new IllegalArgumentException("cannot waive " + amount + " of " + interestOwed() + " interest owed");
+		}
+		this.interestWaived = interestWaived.add(amount);
 	}
 
 	/** Applies one allocation; marks the installment PAID once nothing is left. */
@@ -96,7 +117,7 @@ public class Installment {
 	/** This installment as the daily servicing rules see it. */
 	public Delinquency.State delinquency() {
 		return new Delinquency.State(dueDate, status == InstallmentStatus.OVERDUE, penaltyAppliedAt != null,
-				principalDue.subtract(principalPaid).add(interestDue.subtract(interestPaid)));
+				principalDue.subtract(principalPaid).add(interestOwed()));
 	}
 
 	/** Applies what the servicing rules decided for today. */
@@ -162,6 +183,10 @@ public class Installment {
 
 	public BigDecimal getInterestPaid() {
 		return interestPaid;
+	}
+
+	public BigDecimal getInterestWaived() {
+		return interestWaived;
 	}
 
 	public BigDecimal getPenaltyPaid() {

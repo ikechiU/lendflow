@@ -63,7 +63,7 @@ public class ReminderService {
 		List<Due> due = jdbc.sql("""
 				SELECT i.id AS installment_id, i.number, i.due_date, l.id AS loan_id, l.borrower_id, l.term_count,
 				       i.principal_due + i.interest_due + i.penalty_due
-				         - i.principal_paid - i.interest_paid - i.penalty_paid AS owed,
+				         - i.principal_paid - i.interest_paid - i.interest_waived - i.penalty_paid AS owed,
 				       p.name AS product
 				FROM installments i
 				JOIN loans l ON l.id = i.loan_id

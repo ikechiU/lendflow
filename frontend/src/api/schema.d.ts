@@ -195,6 +195,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/loans/{id}/payoff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What paying the loan off in full costs today, and the interest that saves (owner, officer, admin) */
+        get: operations["payoff"];
+        put?: never;
+        /** Record a payoff received outside the app and close the loan (officer, admin). The amount must equal today's quote; retries with the same Idempotency-Key return the first result */
+        post: operations["recordPayoff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/loans/{id}/collection-notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Contacts with the borrower about late payments, newest first (officer, admin) */
+        get: operations["notes"];
+        put?: never;
+        /** Log a contact with the borrower; a promise to pay needs an amount and a date within 60 days (officer, admin) */
+        post: operations["add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/loans/{id}/checkout-session": {
         parameters: {
             query?: never;
@@ -204,7 +240,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Borrower: open Stripe Checkout for everything owed on the next installment (10 per minute). Returns the Checkout URL; opening it again while it is open returns the same session */
+        /** Borrower: open Stripe Checkout for the next installment, or with purpose=PAYOFF for today's payoff (10 per minute). Returns the Checkout URL; opening it again while it is open returns the same session */
         post: operations["checkout"];
         delete?: never;
         options?: never;
@@ -613,6 +649,23 @@ export interface paths {
         };
         /** Portfolio at risk, aging and collections as of the business date */
         get: operations["dashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/collections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Late loans, most overdue first, with the last contact and promise to pay (officer, admin). bucket=D31_60 keeps one aging bucket */
+        get: operations["queue"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1069,6 +1122,8 @@ export interface components {
             interestPaid?: number;
             penaltyPaid?: number;
             totalPaid?: number;
+            /** @description Interest forgiven by an early payoff */
+            interestWaived?: number;
         };
         Disclosure: {
             aprPercent?: number;
@@ -1093,6 +1148,8 @@ export interface components {
             principalPaid?: number;
             interestPaid?: number;
             penaltyPaid?: number;
+            /** @description Interest forgiven by an early payoff */
+            interestWaived?: number;
             amountDue?: number;
             amountPaid?: number;
             outstanding?: number;
@@ -1180,6 +1237,50 @@ export interface components {
             createdAt?: string;
             allocations?: components["schemas"]["AllocationRow"][];
         };
+        PayoffRequest: {
+            /** @example 2850 */
+            amount: number;
+            /** @example Bank transfer, ref 5520 */
+            note?: string;
+        };
+        NoteRequest: {
+            /** @enum {string} */
+            outcome: "NO_ANSWER" | "LEFT_MESSAGE" | "SPOKE" | "PROMISE_TO_PAY" | "DISPUTE";
+            /** @example 250 */
+            promisedAmount?: number;
+            /**
+             * Format: date
+             * @example 2027-01-20
+             */
+            promisedDate?: string;
+            /** @example Paid on Friday after payday */
+            note?: string;
+        };
+        Note: {
+            /** Format: int64 */
+            id?: number;
+            /** @enum {string} */
+            outcome?: "NO_ANSWER" | "LEFT_MESSAGE" | "SPOKE" | "PROMISE_TO_PAY" | "DISPUTE";
+            note?: string;
+            authorName?: string;
+            /**
+             * Format: date
+             * @description Business date of the contact
+             */
+            contactedOn?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            promise?: components["schemas"]["Promise"];
+        };
+        Promise: {
+            amount?: number;
+            /** Format: date */
+            date?: string;
+            /** @enum {string} */
+            status?: "PENDING" | "KEPT" | "BROKEN";
+            /** @description Received since the promise was made, up to its date */
+            paidSince?: number;
+        };
         CheckoutView: {
             /** @description Send the borrower here to pay on Stripe Checkout */
             url?: string;
@@ -1189,9 +1290,11 @@ export interface components {
             amount?: number;
             /**
              * Format: int32
-             * @description The installment being paid (1-based)
+             * @description The installment being paid (1-based); for a payoff, the oldest unpaid one
              */
             installmentNumber?: number;
+            /** @enum {string} */
+            purpose?: "INSTALLMENT" | "PAYOFF";
             /** Format: date-time */
             expiresAt?: string;
         };
@@ -1323,6 +1426,28 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
         };
+        PayoffQuote: {
+            /** Format: int64 */
+            loanId?: number;
+            /**
+             * Format: date
+             * @description The business date the quote is for; it is good through that day
+             */
+            asOf?: string;
+            principal?: number;
+            interest?: number;
+            /** @description Unpaid late fees */
+            fees?: number;
+            total?: number;
+            /** @description Interest of later periods that paying off today saves */
+            interestWaived?: number;
+            /** @description What the remaining installments cost if paid as scheduled */
+            scheduledRemaining?: number;
+            /** @description The viewer is the borrower and card payments are set up */
+            canPayByCard?: boolean;
+            /** @description The viewer is staff and can record a payoff received another way */
+            canRecord?: boolean;
+        };
         Aging: {
             /** @enum {string} */
             bucket?: "CURRENT" | "D1_30" | "D31_60" | "D61_90" | "D90_PLUS";
@@ -1387,6 +1512,44 @@ export interface components {
              */
             loansDisbursedThisMonth?: number;
         };
+        BucketCount: {
+            /** @enum {string} */
+            bucket?: "CURRENT" | "D1_30" | "D31_60" | "D61_90" | "D90_PLUS";
+            /** Format: int32 */
+            loans?: number;
+            pastDue?: number;
+        };
+        LastContact: {
+            /** @enum {string} */
+            outcome?: "NO_ANSWER" | "LEFT_MESSAGE" | "SPOKE" | "PROMISE_TO_PAY" | "DISPUTE";
+            /** Format: date */
+            contactedOn?: string;
+            authorName?: string;
+        };
+        Queue: {
+            /** Format: date */
+            asOf?: string;
+            buckets?: components["schemas"]["BucketCount"][];
+            items?: components["schemas"]["QueueItem"][];
+        };
+        QueueItem: {
+            /** Format: int64 */
+            loanId?: number;
+            borrowerName?: string;
+            productName?: string;
+            /** Format: int32 */
+            daysPastDue?: number;
+            /** @enum {string} */
+            bucket?: "CURRENT" | "D1_30" | "D31_60" | "D61_90" | "D90_PLUS";
+            /** @description Unpaid on installments due before today, late fees included */
+            pastDue?: number;
+            totalOutstanding?: number;
+            /** Format: date */
+            lastPaymentOn?: string;
+            lastContact?: components["schemas"]["LastContact"];
+            /** @description The latest promise to pay, if any */
+            promise?: components["schemas"]["Promise"];
+        };
         CheckoutStatusView: {
             sessionId?: string;
             /** Format: int64 */
@@ -1396,6 +1559,8 @@ export interface components {
             amount?: number;
             /** Format: int32 */
             installmentNumber?: number;
+            /** @enum {string} */
+            purpose?: "INSTALLMENT" | "PAYOFF";
             /** @description Why a paid session could not be applied (status REVIEW) */
             problem?: string;
         };
@@ -1793,9 +1958,111 @@ export interface operations {
             };
         };
     };
-    checkout: {
+    payoff: {
         parameters: {
             query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayoffQuote"];
+                };
+            };
+        };
+    };
+    recordPayoff: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description A unique value per payoff, e.g. a UUID; reuse it when retrying */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayoffRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RepaymentResult"];
+                };
+            };
+        };
+    };
+    notes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Note"][];
+                };
+            };
+        };
+    };
+    add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Note"];
+                };
+            };
+        };
+    };
+    checkout: {
+        parameters: {
+            query?: {
+                /** @description INSTALLMENT (default) pays the next installment; PAYOFF pays today's payoff quote and closes the loan */
+                purpose?: "INSTALLMENT" | "PAYOFF";
+            };
             header?: {
                 Origin?: string;
             };
@@ -2378,6 +2645,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Dashboard"];
+                };
+            };
+        };
+    };
+    queue: {
+        parameters: {
+            query?: {
+                bucket?: "CURRENT" | "D1_30" | "D31_60" | "D61_90" | "D90_PLUS";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Queue"];
                 };
             };
         };

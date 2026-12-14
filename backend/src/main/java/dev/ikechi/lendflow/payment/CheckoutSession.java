@@ -17,6 +17,14 @@ import jakarta.persistence.Table;
 @Table(name = "checkout_sessions")
 public class CheckoutSession {
 
+	/** What the payment is for. */
+	public enum Purpose {
+		/** Everything owed on the oldest unpaid installment. */
+		INSTALLMENT,
+		/** Today's payoff quote: settles the whole loan. */
+		PAYOFF
+	}
+
 	public enum Status {
 		/** Waiting for the borrower, or for a delayed payment method to settle. */
 		OPEN,
@@ -59,6 +67,10 @@ public class CheckoutSession {
 	@Column(nullable = false, length = 10)
 	private Status status = Status.OPEN;
 
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false, updatable = false, length = 12)
+	private Purpose purpose = Purpose.INSTALLMENT;
+
 	@Column(name = "repayment_id")
 	private Long repaymentId;
 
@@ -78,7 +90,8 @@ public class CheckoutSession {
 	}
 
 	public CheckoutSession(String stripeSessionId, String url, long loanId, long installmentId, long borrowerId,
-			int attempt, BigDecimal amount, Instant expiresAt, Instant now) {
+			int attempt, BigDecimal amount, Purpose purpose, Instant expiresAt, Instant now) {
+		this.purpose = purpose;
 		this.stripeSessionId = stripeSessionId;
 		this.url = url;
 		this.loanId = loanId;
@@ -103,8 +116,8 @@ public class CheckoutSession {
 	}
 
 	/** Still worth sending the borrower to: open, and not about to run out. */
-	boolean reusableFor(BigDecimal amountNow, Instant now) {
-		return status == Status.OPEN && amount.compareTo(amountNow) == 0 && expiresAt.isAfter(now.plusSeconds(300));
+	boolean reusableFor(Purpose purposeNow, BigDecimal amountNow, Instant now) {
+		return status == Status.OPEN && purpose == purposeNow && amount.compareTo(amountNow) == 0 && expiresAt.isAfter(now.plusSeconds(300));
 	}
 
 	public Long getId() {
@@ -137,6 +150,10 @@ public class CheckoutSession {
 
 	public BigDecimal getAmount() {
 		return amount;
+	}
+
+	public Purpose getPurpose() {
+		return purpose;
 	}
 
 	public Status getStatus() {

@@ -17,8 +17,11 @@ import { loans } from '@/loans/api'
 import { dateTime, day, installmentWord, money, percent } from '@/lib/format'
 import { useLoad } from '@/lib/useLoad'
 import { scheduleWindow } from '@/loans/scheduleWindow'
+import { allocationText } from '@/loans/allocationText'
 import { cn } from '@/lib/utils'
 import { CheckoutReturn, PayByCard } from './CardPayment'
+import { CollectionNotes } from './CollectionNotes'
+import { PayoffCard } from './Payoff'
 
 export function LoanPage() {
   const { user } = useSession()
@@ -77,6 +80,7 @@ export function LoanPage() {
         <Alert tone="info" className="flex items-start gap-2">
           <CircleCheck className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden="true" />
           Paid off on {day(loan.closedOn)}. Nothing more is owed.
+          {loan.balances.interestWaived > 0 && ` Paying early saved ${money(loan.balances.interestWaived)} in interest.`}
         </Alert>
       )}
 
@@ -104,6 +108,15 @@ export function LoanPage() {
           )}
         >
           {loan.actions.canPayByCard && <PayByCard loan={loan} />}
+          {loan.status === 'ACTIVE' && (
+            <PayoffCard
+              loan={loan}
+              onRecorded={(result) => {
+                load.set(result.loan)
+                setRecorded(result.repayment)
+              }}
+            />
+          )}
           {loan.actions.canRecordRepayment && (
             <RecordRepayment
               key={loan.repayments.length}
@@ -120,6 +133,7 @@ export function LoanPage() {
               Recorded {money(recorded.amount)}. {allocationText(recorded)}
             </Alert>
           )}
+          {staff && <CollectionNotes loan={loan} />}
           <Timeline loan={loan} />
         </aside>
       </div>
@@ -212,7 +226,16 @@ function Installments({ rows: all }: { rows: InstallmentRow[] }) {
               <td className="py-1.5 text-muted-foreground">{row.number}</td>
               <td className="py-1.5 font-sans">{day(row.dueDate)}</td>
               <td className="py-1.5 text-right">{money(row.principalDue)}</td>
-              <td className="py-1.5 text-right">{money(row.interestDue)}</td>
+              <td className="py-1.5 text-right">
+                {row.interestWaived > 0 ? (
+                  <span title={`${money(row.interestWaived)} waived at early payoff`}>
+                    <s className="text-muted-foreground">{money(row.interestDue)}</s>
+                    <span className="block font-sans text-xs text-brand">{money(row.interestWaived)} waived</span>
+                  </span>
+                ) : (
+                  money(row.interestDue)
+                )}
+              </td>
               {anyFees && (
                 <td className={cn('py-1.5 text-right', row.penaltyDue > 0 && 'text-orange-900')}>
                   {row.penaltyDue > 0 ? money(row.penaltyDue) : '—'}
@@ -240,6 +263,7 @@ function Installments({ rows: all }: { rows: InstallmentRow[] }) {
               <span className="font-mono text-foreground">{money(row.amountDue)}</span>
               {row.amountPaid > 0 && row.status !== 'PAID' && <> · {money(row.amountPaid)} paid</>}
               {row.penaltyDue > 0 && <> · includes {money(row.penaltyDue)} late fee</>}
+              {row.interestWaived > 0 && <> · {money(row.interestWaived)} interest waived</>}
             </p>
           </li>
         ))}
@@ -251,18 +275,6 @@ function Installments({ rows: all }: { rows: InstallmentRow[] }) {
       )}
     </div>
   )
-}
-
-function allocationText(r: RepaymentRow): string {
-  const parts = r.allocations.map((a) => {
-    const bits = [
-      a.penalty > 0 && `${money(a.penalty)} late fee`,
-      a.interest > 0 && `${money(a.interest)} interest`,
-      a.principal > 0 && `${money(a.principal)} principal`,
-    ].filter(Boolean)
-    return `#${a.installmentNumber}: ${bits.join(', ')}`
-  })
-  return parts.length ? `Applied to ${parts.join('; ')}.` : ''
 }
 
 function Payments({ rows, highlight }: { rows: RepaymentRow[]; highlight?: number }) {
@@ -378,7 +390,7 @@ function RecordRepayment({ loan, onRecorded }: { loan: LoanDetail; onRecorded: (
               </button>
             )}
             <button type="button" className="underline-offset-2 hover:underline" onClick={() => setAmount(outstanding.toFixed(2))}>
-              Pay off {money(outstanding)}
+              Full balance {money(outstanding)}
             </button>
           </p>
         </div>

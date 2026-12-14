@@ -9,6 +9,7 @@ import com.stripe.exception.SignatureVerificationException;
 import com.stripe.net.Webhook;
 import dev.ikechi.lendflow.audit.AuditLog;
 import dev.ikechi.lendflow.loan.LoanService;
+import dev.ikechi.lendflow.loan.PayoffService;
 import dev.ikechi.lendflow.loan.LoanService.CardPayment;
 import dev.ikechi.lendflow.web.ApiProblemException;
 import org.slf4j.Logger;
@@ -54,6 +55,8 @@ public class StripeWebhookService {
 
 	private final LoanService loans;
 
+	private final PayoffService payoffs;
+
 	private final AuditLog audit;
 
 	private final JdbcClient jdbc;
@@ -63,10 +66,11 @@ public class StripeWebhookService {
 	private final JsonMapper json = JsonMapper.builder().build();
 
 	public StripeWebhookService(StripeProperties properties, CheckoutSessionRepository sessions, LoanService loans,
-			AuditLog audit, JdbcClient jdbc, Clock clock) {
+			PayoffService payoffs, AuditLog audit, JdbcClient jdbc, Clock clock) {
 		this.properties = properties;
 		this.sessions = sessions;
 		this.loans = loans;
+		this.payoffs = payoffs;
 		this.audit = audit;
 		this.jdbc = jdbc;
 		this.clock = clock;
@@ -134,8 +138,10 @@ public class StripeWebhookService {
 					"A paid Checkout Session must have a payment intent and an amount.");
 		}
 		BigDecimal amount = BigDecimal.valueOf(cents).movePointLeft(2);
-		CardPayment result = loans.recordCardPayment(session.getLoanId(), amount, paymentIntent,
-				"Card payment on Stripe (" + paymentIntent + ")");
+		String note = "Card payment on Stripe (" + paymentIntent + ")";
+		CardPayment result = (session.getPurpose() == CheckoutSession.Purpose.PAYOFF)
+				? payoffs.recordCardPayoff(session.getLoanId(), amount, paymentIntent, note)
+				: loans.recordCardPayment(session.getLoanId(), amount, paymentIntent, note);
 		if (result.applied()) {
 			session.settle(CheckoutSession.Status.PAID, result.repaymentId(), null, now);
 			return;

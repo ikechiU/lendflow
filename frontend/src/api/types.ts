@@ -106,3 +106,22 @@ export type EmailStatus = Nullable<DeepRequired<Schemas['EmailStatus']>, 'email'
 export type LinkResult = DeepRequired<Schemas['LinkResult']>
 
 export type Dashboard = DeepRequired<Schemas['Dashboard']>
+
+export type PayoffQuote = DeepRequired<Schemas['PayoffQuote']>
+export type PayoffRequest = Schemas['PayoffRequest']
+
+export type Bucket = DeepRequired<Schemas['BucketCount']>['bucket']
+export type CollectionOutcome = DeepRequired<Schemas['Note']>['outcome']
+export type PromiseToPay = DeepRequired<Schemas['Promise']>
+export type CollectionNote = Nullable<Omit<DeepRequired<Schemas['Note']>, 'promise'>, 'note' | 'authorName'> & {
+  promise: PromiseToPay | null
+}
+export type CollectionNoteRequest = Schemas['NoteRequest']
+export type QueueItem = Nullable<
+  Omit<DeepRequired<Schemas['QueueItem']>, 'promise' | 'lastContact'>,
+  'lastPaymentOn'
+> & {
+  promise: PromiseToPay | null
+  lastContact: (Nullable<DeepRequired<Schemas['LastContact']>, 'authorName'>) | null
+}
+export type CollectionQueue = Omit<DeepRequired<Schemas['Queue']>, 'items'> & { items: QueueItem[] }

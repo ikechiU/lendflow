@@ -36,7 +36,9 @@ export const LOAN_TIMELINE_LABELS: Record<string, string> = {
   REPAYMENT: 'Payment recorded',
   OVERDUE: 'Payment missed',
   LATE_FEE: 'Late fee charged',
-  CLOSED: 'Paid off',
+  CLOSED: 'Loan closed',
+  PAID_OFF: 'Paid off early',
+  COLLECTION_NOTE: 'Collections contact',
 }
 
 export const INSTALLMENT_LABELS = {

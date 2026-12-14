@@ -142,7 +142,9 @@ export function CheckoutReturn({ onPaid }: { onPaid: () => void }) {
     return (
       <Alert tone="info" className="flex items-start gap-2">
         <CircleCheck className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden="true" />
-        Paid {money(status.amount)} by card for payment {status.installmentNumber}. Thank you.
+        {status.purpose === 'PAYOFF'
+          ? `Paid off ${money(status.amount)} by card. The loan is closed. Thank you.`
+          : `Paid ${money(status.amount)} by card for payment ${status.installmentNumber}. Thank you.`}
       </Alert>
     )
   }

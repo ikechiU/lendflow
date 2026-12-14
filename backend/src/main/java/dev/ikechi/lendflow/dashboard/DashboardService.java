@@ -62,7 +62,7 @@ public class DashboardService {
 				       sum(i.principal_due - i.principal_paid) AS principal,
 				       sum(CASE WHEN i.due_date < :today
 				                THEN i.principal_due + i.interest_due + i.penalty_due
-				                     - i.principal_paid - i.interest_paid - i.penalty_paid
+				                     - i.principal_paid - i.interest_paid - i.interest_waived - i.penalty_paid
 				                ELSE 0 END) AS past_due,
 				       greatest(0, CAST(:today AS date) - min(i.due_date) FILTER (WHERE i.status <> 'PAID')) AS dpd
 				FROM loans l

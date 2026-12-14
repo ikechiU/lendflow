@@ -1,5 +1,6 @@
 package dev.ikechi.lendflow.payment;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -10,6 +11,7 @@ import java.util.regex.Pattern;
 import dev.ikechi.lendflow.loan.Installment;
 import dev.ikechi.lendflow.loan.InstallmentRepository;
 import dev.ikechi.lendflow.loan.LoanService;
+import dev.ikechi.lendflow.loan.PayoffService;
 import dev.ikechi.lendflow.loan.LoanService.CardPaymentTarget;
 import dev.ikechi.lendflow.payment.CheckoutGateway.Created;
 import dev.ikechi.lendflow.payment.PaymentDtos.CheckoutStatusView;
@@ -42,6 +44,8 @@ public class PaymentService {
 
 	private final LoanService loans;
 
+	private final PayoffService payoffs;
+
 	private final InstallmentRepository installments;
 
 	private final CheckoutSessionRepository sessions;
@@ -52,9 +56,10 @@ public class PaymentService {
 
 	private final Clock clock;
 
-	public PaymentService(LoanService loans, InstallmentRepository installments, CheckoutSessionRepository sessions,
-			CheckoutGateway gateway, StripeProperties properties, Clock clock) {
+	public PaymentService(LoanService loans, PayoffService payoffs, InstallmentRepository installments,
+			CheckoutSessionRepository sessions, CheckoutGateway gateway, StripeProperties properties, Clock clock) {
 		this.loans = loans;
+		this.payoffs = payoffs;
 		this.installments = installments;
 		this.sessions = sessions;
 		this.gateway = gateway;
@@ -64,16 +69,26 @@ public class PaymentService {
 
 	/** Opens (or reopens) a Checkout Session for the borrower's next installment. */
 	public CheckoutView startCheckout(long userId, long loanId, String origin) {
+		return startCheckout(userId, loanId, origin, CheckoutSession.Purpose.INSTALLMENT);
+	}
+
+	/**
+	 * Opens (or reopens) a Checkout Session for the next installment, or for today's payoff quote. A
+	 * payoff session is tied to the oldest unpaid installment, like an installment payment.
+	 */
+	public CheckoutView startCheckout(long userId, long loanId, String origin, CheckoutSession.Purpose purpose) {
 		if (!properties.available()) {
 			throw new ApiProblemException(HttpStatus.SERVICE_UNAVAILABLE, "Card payments unavailable",
 					"Card payments aren't set up on this server.");
 		}
 		CardPaymentTarget target = loans.cardPaymentTarget(userId, loanId);
+		boolean payoff = purpose == CheckoutSession.Purpose.PAYOFF;
+		BigDecimal amount = payoff ? payoffs.total(loanId) : target.amount();
 		Instant now = clock.instant();
 
 		List<CheckoutSession> earlier = sessions.findByInstallmentIdOrderByAttemptDesc(target.installmentId());
 		for (CheckoutSession s : earlier) {
-			if (s.reusableFor(target.amount(), now)) {
+			if (s.reusableFor(purpose, amount, now)) {
 				return view(s, target);
 			}
 		}
@@ -81,15 +96,16 @@ public class PaymentService {
 
 		String base = returnBase(origin);
 		Instant expiresAt = now.plus(SESSION_LIFETIME);
-		String description = "Payment " + target.installmentNumber() + " of " + target.installmentCount() + " · "
-				+ target.productName() + " #" + target.loanId();
+		String description = payoff ? "Pay off in full · " + target.productName() + " #" + target.loanId()
+				: "Payment " + target.installmentNumber() + " of " + target.installmentCount() + " · "
+						+ target.productName() + " #" + target.loanId();
 		Created created;
 		try {
-			created = gateway.create(new CheckoutGateway.Request(target.amount(), "USD", description,
+			created = gateway.create(new CheckoutGateway.Request(amount, "USD", description,
 					target.borrowerEmail(), base + "/app/loans/" + loanId + "?checkout=success&session_id={CHECKOUT_SESSION_ID}",
 					base + "/app/loans/" + loanId + "?checkout=cancelled", expiresAt,
 					Map.of("loanId", String.valueOf(loanId), "installmentId", String.valueOf(target.installmentId()),
-							"attempt", String.valueOf(attempt)),
+							"attempt", String.valueOf(attempt), "purpose", purpose.name()),
 					idempotencyKey(target, attempt)));
 		}
 		catch (CheckoutGateway.GatewayException ex) {
@@ -99,7 +115,7 @@ public class PaymentService {
 		}
 		try {
 			return view(sessions.saveAndFlush(new CheckoutSession(created.sessionId(), created.url(), loanId,
-					target.installmentId(), target.borrowerId(), attempt, target.amount(), expiresAt, now)), target);
+					target.installmentId(), target.borrowerId(), attempt, amount, purpose, expiresAt, now)), target);
 		}
 		catch (DataIntegrityViolationException sameAttempt) {
 			// A second click raced this one; Stripe returned the same session for the same key.
@@ -116,7 +132,7 @@ public class PaymentService {
 			.orElseThrow(() -> new ApiProblemException(HttpStatus.NOT_FOUND, "Payment not found", "No such payment."));
 		int number = installments.findById(s.getInstallmentId()).map(Installment::getNumber).orElse(0);
 		return new CheckoutStatusView(s.getStripeSessionId(), s.getLoanId(), s.getStatus(), s.getAmount(), number,
-				s.getProblem());
+				s.getPurpose(), s.getProblem());
 	}
 
 	/** The request's origin when it is local (testing), otherwise the configured public URL. */
@@ -139,7 +155,7 @@ public class PaymentService {
 
 	private static CheckoutView view(CheckoutSession s, CardPaymentTarget target) {
 		return new CheckoutView(s.getUrl(), s.getStripeSessionId(), s.getAmount(), target.installmentNumber(),
-				s.getExpiresAt());
+				s.getPurpose(), s.getExpiresAt());
 	}
 
 }

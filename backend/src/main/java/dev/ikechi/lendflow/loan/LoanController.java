@@ -36,8 +36,11 @@ public class LoanController {
 
 	private final LoanService service;
 
-	public LoanController(LoanService service) {
+	private final PayoffService payoffs;
+
+	public LoanController(LoanService service, PayoffService payoffs) {
 		this.service = service;
+		this.payoffs = payoffs;
 	}
 
 	private static long userId(Authentication authentication) {
@@ -82,6 +85,26 @@ public class LoanController {
 			@RequestHeader(name = Idempotency.HEADER, required = false) String idempotencyKey,
 			@Valid @RequestBody RepaymentRequest request, Authentication authentication) {
 		LoanService.Recorded recorded = service.recordRepayment(userId(authentication), id, request, idempotencyKey);
+		return ResponseEntity.status(recorded.replayed() ? HttpStatus.OK : HttpStatus.CREATED)
+			.header("Idempotent-Replayed", Boolean.toString(recorded.replayed()))
+			.body(recorded.result());
+	}
+
+	@GetMapping("/api/v1/loans/{id}/payoff")
+	@Operation(summary = "What paying the loan off in full costs today, and the interest that saves (owner, officer, admin)")
+	public LoanDtos.PayoffQuote payoff(@PathVariable long id, Authentication authentication) {
+		return payoffs.quote(userId(authentication), id);
+	}
+
+	@PostMapping("/api/v1/loans/{id}/payoff")
+	@PreAuthorize("hasAnyRole('LOAN_OFFICER', 'ADMIN')")
+	@Operation(summary = "Record a payoff received outside the app and close the loan (officer, admin). The amount must"
+			+ " equal today's quote; retries with the same Idempotency-Key return the first result")
+	public ResponseEntity<RepaymentResult> recordPayoff(@PathVariable long id,
+			@Parameter(description = "A unique value per payoff, e.g. a UUID; reuse it when retrying")
+			@RequestHeader(name = Idempotency.HEADER, required = false) String idempotencyKey,
+			@Valid @RequestBody LoanDtos.PayoffRequest request, Authentication authentication) {
+		LoanService.Recorded recorded = payoffs.recordPayoff(userId(authentication), id, request, idempotencyKey);
 		return ResponseEntity.status(recorded.replayed() ? HttpStatus.OK : HttpStatus.CREATED)
 			.header("Idempotent-Replayed", Boolean.toString(recorded.replayed()))
 			.body(recorded.result());

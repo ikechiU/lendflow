@@ -11,6 +11,8 @@ import type {
   Product,
   ProductRequest,
   RepaymentRequest,
+  PayoffQuote,
+  PayoffRequest,
   RepaymentResult,
   ServicingRun,
   StatusCount,
@@ -58,12 +60,20 @@ export const loans = {
     unwrap<RepaymentResult>(
       api.POST('/api/v1/loans/{id}/repayments', { params: { path: { id }, header: { 'Idempotency-Key': key } }, body }),
     ),
+  payoff: (id: number) => unwrap<PayoffQuote>(api.GET('/api/v1/loans/{id}/payoff', path(id))),
+  /** The amount must equal today's quote; `key` stays the same when the same payoff is retried. */
+  recordPayoff: (id: number, body: PayoffRequest, key: string) =>
+    unwrap<RepaymentResult>(
+      api.POST('/api/v1/loans/{id}/payoff', { params: { path: { id }, header: { 'Idempotency-Key': key } }, body }),
+    ),
 }
 
 export const cardPayments = {
-  /** Opens (or reopens) Stripe Checkout for everything owed on the next installment. */
-  start: (loanId: number) =>
-    unwrap<CheckoutView>(api.POST('/api/v1/loans/{id}/checkout-session', path(loanId))),
+  /** Opens (or reopens) Stripe Checkout for the next installment, or for today's payoff. */
+  start: (loanId: number, purpose: 'INSTALLMENT' | 'PAYOFF' = 'INSTALLMENT') =>
+    unwrap<CheckoutView>(
+      api.POST('/api/v1/loans/{id}/checkout-session', { params: { path: { id: loanId }, query: { purpose } } }),
+    ),
   status: (sessionId: string) =>
     unwrap<CheckoutStatus>(api.GET('/api/v1/checkout-sessions/{sessionId}', { params: { path: { sessionId } } })),
 }

@@ -396,10 +396,11 @@ public class LoanService {
 				Percent.of(cap).stripTrailingZeros(), loan.getApr().compareTo(cap) > 0);
 
 		Balances balances = new Balances(sum(all, i -> i.getPrincipalDue().subtract(i.getPrincipalPaid())),
-				sum(all, i -> i.getInterestDue().subtract(i.getInterestPaid())),
+				sum(all, i -> i.getInterestDue().subtract(i.getInterestPaid()).subtract(i.getInterestWaived())),
 				sum(all, i -> i.getPenaltyDue().subtract(i.getPenaltyPaid())), sum(all, i -> i.outstanding().total()),
 				sum(all, Installment::getPrincipalPaid), sum(all, Installment::getInterestPaid),
-				sum(all, Installment::getPenaltyPaid), sum(all, Installment::amountPaid));
+				sum(all, Installment::getPenaltyPaid), sum(all, Installment::amountPaid),
+				sum(all, Installment::getInterestWaived));
 
 		User b = loan.getBorrower();
 		boolean canRecord = isStaff(viewer) && loan.getStatus() == LoanStatus.ACTIVE;
@@ -438,8 +439,14 @@ public class LoanService {
 			view = InstallmentView.UPCOMING;
 		}
 		return new InstallmentRow(i.getId(), i.getNumber(), i.getDueDate(), i.getPrincipalDue(), i.getInterestDue(),
-				i.getPenaltyDue(), i.getPrincipalPaid(), i.getInterestPaid(), i.getPenaltyPaid(), i.amountDue(),
+				i.getPenaltyDue(), i.getPrincipalPaid(), i.getInterestPaid(), i.getPenaltyPaid(), i.getInterestWaived(),
+				i.amountDue(),
 				i.amountPaid(), i.outstanding().total(), view, i.getPaidOn());
+	}
+
+	/** One repayment with its split, for responses outside this class. */
+	RepaymentRow repaymentRow(Repayment r) {
+		return row(r, Map.of(), names(java.util.Collections.singletonList(r.getRecordedBy())));
 	}
 
 	private RepaymentRow row(Repayment r, Map<Long, Integer> numberById, Map<Long, String> names) {
