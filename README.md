@@ -23,7 +23,7 @@ LendFlow covers the full life of a loan, from the borrower's application to the 
 - **Correct money math.** Flat and reducing-balance (amortized) schedules, origination fees and an actuarially solved APR. All calculations use `BigDecimal` in a pure domain module and are covered by golden-vector tests.
 - **Maker-checker approvals.** Loans above an officer's approval limit need a second approver with a higher limit. This is enforced in the service layer and backed by a database constraint.
 - **Stripe repayments.** Borrowers pay on Stripe Checkout. A signature-verified, idempotent webhook records each payment, so a replayed event can never post twice.
-- **Time machine.** In the demo, an admin can fast-forward the business date by 1, 7, 30 or 90 days and watch installments go overdue, penalties apply and portfolio-at-risk change.
+- **Time machine.** In the demo, an admin can fast-forward the business date by 1, 7, 30 or 90 days. Servicing runs for the new date straight away, so installments go overdue and late fees apply. Returning to today resets the demo.
 - **Portfolio at risk.** PAR1, PAR30 and PAR90, disbursed-versus-collected trends, aging buckets and the top overdue loans.
 - **Secure by design.** Short-lived JWTs held in memory, rotating refresh tokens in HttpOnly cookies, role and ownership checks, rate limiting, and validated uploads.
 
@@ -158,10 +158,11 @@ Every push to `main` runs the GitHub Actions pipeline:
 - [x] Disbursement, repayments and payment allocation
 - [x] Daily servicing job: overdue flags, late fees and days past due
 - [ ] Stripe Checkout repayments with verified webhooks
-- [ ] Time machine and demo reset
+- [x] Time machine and demo reset
 - [ ] Admin dashboard with PAR and collections charts
 - [ ] Public loan calculator on the landing page
 - [ ] In-app Outbox for notifications
+- [ ] Payment reminders before a due date, by email (Mailjet) or browser notification
 
 **v1.1: planned**
 - [ ] Client-side calculator engine sharing the backend's golden vectors
@@ -173,7 +174,7 @@ Every push to `main` runs the GitHub Actions pipeline:
 
 ## Demo data
 
-The live demo uses fictional people and companies only, and resets every night at 03:00 UTC. Please don't enter real personal information. Payments use Stripe test mode; use card `4242 4242 4242 4242` with any future expiry date and any CVC.
+The live demo uses fictional people and companies only. It resets every day at 11:00 GMT+1 (10:00 UTC), and whenever an admin returns the time machine to today. Each reset starts from the same story: a queue of applications (two above the officer's limit), a borrower a month behind on an auto loan, another who missed two weekly payments, and the demo borrower up to date. Please don't enter real personal information. Payments use Stripe test mode; use card `4242 4242 4242 4242` with any future expiry date and any CVC.
 
 ---
 

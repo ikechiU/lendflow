@@ -16,8 +16,8 @@ export function DemoResetScreen() {
           </span>
           <h1 className="text-3xl font-semibold">The demo was reset</h1>
           <p className="text-muted-foreground">
-            The demo data is wiped and reseeded every night, and when someone returns the time machine to today.
-            Your changes are gone, but you can jump straight back in.
+            The demo data is wiped and reseeded every day at 11:00 GMT+1, and whenever an admin returns the time
+            machine to today. Your changes are gone, but you can jump straight back in.
           </p>
         </div>
         <DemoLoginButtons onSignedIn={() => navigate('/app', { replace: true })} />

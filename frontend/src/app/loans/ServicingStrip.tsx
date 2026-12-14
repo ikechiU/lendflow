@@ -1,22 +1,11 @@
 import { useState } from 'react'
 import { RefreshCw } from 'lucide-react'
-import type { ServicingRun } from '@/api/types'
 import { ApiError } from '@/auth/session'
 import { Button } from '@/components/ui/button'
 import { servicing } from '@/loans/api'
-import { ago, day, money } from '@/lib/format'
+import { summary } from '@/loans/servicingSummary'
+import { ago, day } from '@/lib/format'
 import { useLoad } from '@/lib/useLoad'
-
-function summary(run: ServicingRun): string {
-  if (run.status === 'RUNNING') return 'running now'
-  if (run.status === 'FAILED') return 'failed; the next run retries'
-  const parts = [
-    `${run.installmentsOverdue} newly overdue`,
-    `${run.lateFees} late ${run.lateFees === 1 ? 'fee' : 'fees'}${run.lateFees ? ` (${money(run.lateFeeTotal)})` : ''}`,
-  ]
-  if (run.loansFailed) parts.push(`${run.loansFailed} failed`)
-  return parts.join(', ')
-}
 
 /**
  * When the daily servicing job (overdue flags and late fees) last ran, and for admins a button to run it now.

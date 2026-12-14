@@ -16,7 +16,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
             in one demo you can click through in three minutes.
           </p>
         </div>
-        <p className="text-sm text-primary-foreground/60">Demo data only. Resets nightly at 03:00 UTC.</p>
+        <p className="text-sm text-primary-foreground/60">Demo data only. Resets daily at 11:00 GMT+1.</p>
       </aside>
       <main className="flex items-center justify-center px-4 py-10 sm:px-8">
         <div className="w-full max-w-md space-y-6">

@@ -8,7 +8,7 @@ export function DemoNotice() {
       <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
       <p>
         This is a public demo. <strong>Don&rsquo;t enter real personal data.</strong> Everything is wiped and
-        reseeded every night at 03:00 UTC.
+        reseeded every day at 11:00 GMT+1.
       </p>
     </Alert>
   )

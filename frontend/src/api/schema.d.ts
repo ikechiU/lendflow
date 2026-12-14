@@ -110,6 +110,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/demo/time-machine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move the business date forward 1 to 90 days, then run servicing for the new date (admin) */
+        post: operations["travel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/demo/switch": {
         parameters: {
             query?: never;
@@ -121,6 +138,23 @@ export interface paths {
         put?: never;
         /** Demo only: switch a signed-in demo account to another demo role (60 per minute per IP) */
         post: operations["switchRole"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/demo/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Return to today: wipe and reseed the demo (admin). Signs the caller in as the new demo admin; everyone else sees the "demo was reset" screen */
+        post: operations["reset"];
         delete?: never;
         options?: never;
         head?: never;
@@ -375,6 +409,23 @@ export interface paths {
         };
         /** APR, finance charge, fees and total of payments (owner, officer, admin) */
         get: operations["disclosure"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/demo/clock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Today's business date, how far the time machine has moved it, and the next reset */
+        get: operations["clock"];
         put?: never;
         post?: never;
         delete?: never;
@@ -877,6 +928,40 @@ export interface components {
             createdAt?: string;
             allocations?: components["schemas"]["AllocationRow"][];
         };
+        TravelRequest: {
+            /**
+             * Format: int32
+             * @example 7
+             */
+            days?: number;
+        };
+        ClockView: {
+            /**
+             * Format: date
+             * @description Today's business date, including the time machine's offset
+             */
+            today?: string;
+            /**
+             * Format: date
+             * @description The real date in the business time zone
+             */
+            realToday?: string;
+            /**
+             * Format: int32
+             * @description Days the business date is ahead of the real date
+             */
+            offsetDays?: number;
+            /**
+             * Format: date-time
+             * @description When the demo next resets on its own
+             */
+            nextResetAt?: string;
+        };
+        TravelResult: {
+            clock?: components["schemas"]["ClockView"];
+            /** @description The servicing run for the new date; null if another run was already going */
+            servicing?: components["schemas"]["RunView"];
+        };
         DemoLoginRequest: {
             /**
              * @example LOAN_OFFICER
@@ -1245,6 +1330,30 @@ export interface operations {
             };
         };
     };
+    travel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TravelRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TravelResult"];
+                };
+            };
+        };
+    };
     switchRole: {
         parameters: {
             query?: never;
@@ -1257,6 +1366,26 @@ export interface operations {
                 "application/json": components["schemas"]["DemoLoginRequest"];
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthResponse"];
+                };
+            };
+        };
+    };
+    reset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {
@@ -1634,6 +1763,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Disclosure"];
+                };
+            };
+        };
+    };
+    clock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ClockView"];
                 };
             };
         };

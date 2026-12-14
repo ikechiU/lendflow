@@ -93,3 +93,6 @@ export type LoanPage = { items: LoanSummary[]; page: number; size: number; total
 export type RepaymentRequest = Schemas['RepaymentRequest']
 export type RepaymentResult = { repayment: RepaymentRow; loan: LoanDetail }
 export type ServicingRun = Nullable<DeepRequired<Schemas['RunView']>, 'startedBy' | 'finishedAt'>
+
+export type DemoClock = Nullable<DeepRequired<Schemas['ClockView']>, 'nextResetAt'>
+export type TravelResult = { clock: DemoClock; servicing: ServicingRun | null }

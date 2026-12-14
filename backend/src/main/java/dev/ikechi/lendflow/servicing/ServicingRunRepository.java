@@ -15,6 +15,9 @@ public interface ServicingRunRepository extends JpaRepository<ServicingRun, Long
 
 	boolean existsByBusinessDateAndStatus(LocalDate businessDate, ServicingRun.Status status);
 
+	/** True while a run that is not yet stale is going. */
+	boolean existsByStatusAndStartedAtAfter(ServicingRun.Status status, Instant startedAfter);
+
 	/** Marks runs that never finished (the process stopped mid-run) as failed, so a new run can start. */
 	@Modifying
 	@Query("""

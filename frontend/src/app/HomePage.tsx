@@ -3,6 +3,7 @@ import { roleLabel } from '@/auth/roles'
 import { Link } from 'react-router'
 import { buttonVariants } from '@/components/ui/button-variants'
 import { Card } from '@/components/ui/card'
+import { TimeMachinePanel } from './TimeMachinePanel'
 
 const START: Record<string, { title: string; text: string; to: string; cta: string }[]> = {
   BORROWER: [
@@ -27,13 +28,14 @@ const START: Record<string, { title: string; text: string; to: string; cta: stri
   ADMIN: [
     { title: 'Second approvals', text: 'Applications an officer approved above their limit wait for you.', to: '/app/applications?tab=second', cta: 'Review second approvals' },
     { title: 'Loan products', text: 'Rates, fees, ranges and late fees for new applications.', to: '/app/products', cta: 'Manage products' },
+    { title: 'Loans in arrears', text: 'Taylor is a month behind and Quinn has missed two weekly payments. Use the time machine below to see more go overdue.', to: '/app/loans?tab=overdue', cta: 'Open overdue loans' },
   ],
 }
 
 const NEXT_UP: Record<string, string[]> = {
-  BORROWER: ['Pay an installment by card', 'Reminders before a payment is due'],
+  BORROWER: ['Pay an installment by card', 'Reminders before a payment is due, by email or browser notification'],
   LOAN_OFFICER: ['Collections queue by days past due', 'Card payments through Stripe'],
-  ADMIN: ['Watch PAR on the dashboard', 'Fast-forward the time machine'],
+  ADMIN: ['Watch PAR on the dashboard', 'Card payments through Stripe'],
 }
 
 export function HomePage() {
@@ -57,6 +59,7 @@ export function HomePage() {
           </Card>
         ))}
       </div>
+      {user.role === 'ADMIN' && user.demo && <TimeMachinePanel />}
       <div className="grid gap-4 md:grid-cols-2">
         <Card className="space-y-3 p-6">
           <h2 className="text-lg font-semibold">Your account</h2>
