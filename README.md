@@ -160,7 +160,7 @@ Every push to `main` runs the GitHub Actions pipeline:
 - [x] Stripe Checkout repayments with verified webhooks
 - [x] Time machine and demo reset
 - [x] Admin dashboard with PAR and collections charts
-- [ ] Public loan calculator on the landing page
+- [x] Public loan calculator on the landing page
 - [x] In-app Outbox for notifications
 - [x] Payment reminders before a due date, by email (Mailjet) or browser notification
 

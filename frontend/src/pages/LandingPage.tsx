@@ -2,8 +2,8 @@ import { ArrowRight, BookOpen } from 'lucide-react'
 import { Link } from 'react-router'
 import { Logo } from '@/components/Logo'
 import { buttonVariants } from '@/components/ui/button-variants'
+import { LoanCalculator } from '@/calculator/LoanCalculator'
 
-/** Placeholder until the full landing page (calculator, story, feature grid) is built. */
 export function LandingPage() {
   return (
     <div className="flex min-h-dvh flex-col">
@@ -34,6 +34,17 @@ export function LandingPage() {
             API docs
           </a>
         </div>
+        <section aria-labelledby="calculator-heading" className="space-y-4 pt-8">
+          <div className="max-w-2xl space-y-2">
+            <h2 id="calculator-heading" className="text-2xl font-semibold sm:text-3xl">
+              Price a loan
+            </h2>
+            <p className="text-muted-foreground">
+              The same engine that prices real applications in the demo: monthly payment, APR and every installment.
+            </p>
+          </div>
+          <LoanCalculator />
+        </section>
       </main>
       <footer className="border-t">
         <div className="mx-auto max-w-6xl px-4 py-6 text-sm text-muted-foreground sm:px-6">
