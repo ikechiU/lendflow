@@ -21,7 +21,10 @@ import javax.crypto.spec.SecretKeySpec;
 
 import com.jayway.jsonpath.JsonPath;
 import dev.ikechi.lendflow.ApiTestSupport;
+import dev.ikechi.lendflow.domain.finance.BusinessClock;
 import dev.ikechi.lendflow.product.LoanProductRepository;
+import dev.ikechi.lendflow.servicing.ServicingRun;
+import dev.ikechi.lendflow.servicing.ServicingService;
 import dev.ikechi.lendflow.user.Role;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -165,6 +168,39 @@ class PaymentTests extends ApiTestSupport {
 		assertThat(payments.returnBase("http://localhost.evil.example")).isEqualTo("https://lendflow.ikechi.dev");
 		assertThat(payments.returnBase(null)).isEqualTo("https://lendflow.ikechi.dev");
 		assertThat(payments.returnBase("http://127.0.0.1:9191")).isEqualTo("http://127.0.0.1:9191");
+	}
+
+	@Test
+	void anOverdueLoanCanBePaidByCardIncludingItsLateFee(@Autowired ServicingService servicing,
+			@Autowired BusinessClock clock) throws Exception {
+		int grace = jdbc.sql("SELECT grace_days FROM loans WHERE id = :id").param("id", loanId).query(Integer.class).single();
+		jdbc.sql("UPDATE installments SET due_date = :due WHERE loan_id = :id AND number = 1")
+			.param("due", clock.today().minusDays(grace + 5))
+			.param("id", loanId)
+			.update();
+		servicing.run(clock.today(), ServicingRun.Kind.MANUAL, null);
+		BigDecimal fee = jdbc.sql("SELECT penalty_due FROM installments WHERE loan_id = :id AND number = 1")
+			.param("id", loanId)
+			.query(BigDecimal.class)
+			.single();
+		assertThat(fee).isPositive();
+		BigDecimal owed = installmentAmount().add(fee);
+
+		call(borrower, get("/api/v1/loans/" + loanId)).andExpect(jsonPath("$.daysPastDue").value(grace + 5))
+			.andExpect(jsonPath("$.actions.canPayByCard").value(true));
+		String sessionId = JsonPath.read(checkout(borrower).andExpect(status().isCreated())
+			.andExpect(jsonPath("$.installmentNumber").value(1))
+			.andExpect(jsonPath("$.amount").value(owed.doubleValue()))
+			.andReturn()
+			.getResponse()
+			.getContentAsString(), "$.sessionId");
+
+		deliver(event("evt_overdue", "checkout.session.completed", sessionId, "paid", "pi_overdue", cents(owed)))
+			.andExpect(status().isOk());
+
+		call(borrower, get("/api/v1/loans/" + loanId)).andExpect(jsonPath("$.installments[0].status").value("PAID"))
+			.andExpect(jsonPath("$.daysPastDue").value(0))
+			.andExpect(jsonPath("$.balances.penaltyOutstanding").value(0));
 	}
 
 	@Test

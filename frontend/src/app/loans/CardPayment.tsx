@@ -12,6 +12,9 @@ import { day, money } from '@/lib/format'
 /** How long the return page waits for Stripe's webhook before saying the payment will post shortly. */
 const WAIT_MS = 10_000
 const POLL_MS = 1_000
+/** After that it keeps checking, less often, so the page updates when a late webhook lands. */
+const KEEP_CHECKING_MS = 120_000
+const SLOW_POLL_MS = 3_000
 
 /**
  * The borrower pays everything owed on their next installment on Stripe Checkout. The payment is
@@ -58,8 +61,8 @@ type Return = { kind: 'waiting' } | { kind: 'done'; status: CheckoutStatus } | {
 
 /**
  * Shown when Stripe sends the borrower back. Waits up to 10 seconds for the webhook to record the
- * payment, reloading the loan when it has; after that it says the payment will post shortly rather
- * than failing.
+ * payment, reloading the loan when it has. After that it says the payment will post shortly rather
+ * than failing, and keeps checking for two minutes so the page updates when the webhook lands.
  */
 export function CheckoutReturn({ onPaid }: { onPaid: () => void }) {
   const [params, setParams] = useSearchParams()
@@ -84,7 +87,7 @@ export function CheckoutReturn({ onPaid }: { onPaid: () => void }) {
     let live = true
     const started = Date.now()
     async function poll() {
-      while (live && Date.now() - started < WAIT_MS) {
+      while (live && Date.now() - started < KEEP_CHECKING_MS) {
         try {
           const status = await cardPayments.status(sessionId!)
           if (!live) return
@@ -96,9 +99,12 @@ export function CheckoutReturn({ onPaid }: { onPaid: () => void }) {
         } catch {
           // Keep waiting: a missing session or a blip shouldn't turn a paid payment into an error.
         }
-        await new Promise((r) => setTimeout(r, POLL_MS))
+        const slow = Date.now() - started >= WAIT_MS
+        // Stripe's webhook can take longer than a borrower should wait; say so, but keep checking.
+        if (slow) setState((s) => (s?.kind === 'waiting' ? { kind: 'slow' } : s))
+        await new Promise((r) => setTimeout(r, slow ? SLOW_POLL_MS : POLL_MS))
       }
-      if (live) setState({ kind: 'slow' })
+      if (live) setState((s) => (s?.kind === 'waiting' ? { kind: 'slow' } : s))
     }
     void poll()
     return () => {
@@ -127,7 +133,7 @@ export function CheckoutReturn({ onPaid }: { onPaid: () => void }) {
     return (
       <Alert tone="info" className="flex items-start gap-2">
         <CircleCheck className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden="true" />
-        Payment received, posting shortly. It will appear in your payments in a minute or two.
+        Payment received, posting shortly. This page will update when it does.
       </Alert>
     )
   }

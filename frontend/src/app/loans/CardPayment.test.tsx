@@ -32,17 +32,41 @@ test('waits for the webhook, then confirms the payment and reloads the loan', as
   expect(router.state.location.search).toBe('')
 })
 
-test('says the payment will post shortly when the webhook is slow, instead of failing', async () => {
+test('says the payment will post shortly when the webhook is slow, then updates when it lands', async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
-  vi.stubGlobal('fetch', vi.fn(async () => json(200, { ...paid, status: 'OPEN' })))
+  let webhookArrived = false
+  vi.stubGlobal('fetch', vi.fn(async () => json(200, webhookArrived ? paid : { ...paid, status: 'OPEN' })))
   const { onPaid } = renderAt('/app/loans/5?checkout=success&session_id=cs_1')
 
   await act(async () => {
     await vi.advanceTimersByTimeAsync(11_000)
   })
-
   expect(screen.getByText(/Payment received, posting shortly/)).toBeInTheDocument()
   expect(onPaid).not.toHaveBeenCalled()
+
+  webhookArrived = true
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(4_000)
+  })
+  expect(screen.getByText('Paid $317.29 by card for payment 2. Thank you.')).toBeInTheDocument()
+  expect(onPaid).toHaveBeenCalledOnce()
+})
+
+test('stops checking after two minutes', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  const fetch = vi.fn(async () => json(200, { ...paid, status: 'OPEN' }))
+  vi.stubGlobal('fetch', fetch)
+  renderAt('/app/loans/5?checkout=success&session_id=cs_1')
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(125_000)
+  })
+  const calls = fetch.mock.calls.length
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(30_000)
+  })
+  expect(fetch.mock.calls.length).toBe(calls)
+  expect(screen.getByText(/Payment received, posting shortly/)).toBeInTheDocument()
 })
 
 test('a cancelled checkout says nothing was charged', () => {
