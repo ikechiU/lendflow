@@ -5,6 +5,7 @@ import java.time.Clock;
 
 import dev.ikechi.lendflow.auth.AccessTokenService.IssuedAccessToken;
 import dev.ikechi.lendflow.auth.AuthDtos.RegisterRequest;
+import dev.ikechi.lendflow.notify.EmailRecipients;
 import dev.ikechi.lendflow.user.Role;
 import dev.ikechi.lendflow.user.User;
 import dev.ikechi.lendflow.user.UserRepository;
@@ -33,8 +34,11 @@ public class AuthService {
 	/** Compared against when the email is unknown, so a miss takes as long as a wrong password. */
 	private final String timingDummyHash;
 
+	private final EmailRecipients emailRecipients;
+
 	public AuthService(UserRepository users, PasswordEncoder passwords, AccessTokenService accessTokens,
-			RefreshTokenService refreshTokens, Clock clock) {
+			RefreshTokenService refreshTokens, Clock clock, EmailRecipients emailRecipients) {
+		this.emailRecipients = emailRecipients;
 		this.users = users;
 		this.passwords = passwords;
 		this.accessTokens = accessTokens;
@@ -64,6 +68,7 @@ public class AuthService {
 		catch (DataIntegrityViolationException raceOnUniqueEmail) {
 			throw emailTaken();
 		}
+		emailRecipients.startAccount(user);
 		return startSession(user);
 	}
 

@@ -5,14 +5,17 @@ import type { Me } from '@/api/types'
 import { roleLabel } from '@/auth/roles'
 import { logout } from '@/auth/session'
 import { Logo } from '@/components/Logo'
+import { UnreadBadge } from '@/components/UnreadBadge'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { useOutbox, useOutboxPolling } from '@/notify/inbox'
 import { DemoBanner } from './DemoBanner'
 import { NAV } from './nav'
 
 export function AppShell({ user }: { user: Me }) {
   const navigate = useNavigate()
   const [signingOut, setSigningOut] = useState(false)
+  useOutboxPolling(user.id, user.role === 'BORROWER')
 
   async function signOut() {
     setSigningOut(true)
@@ -57,6 +60,7 @@ export function AppShell({ user }: { user: Me }) {
 }
 
 function NavItems({ role }: { role: Me['role'] }) {
+  const unread = useOutbox()?.unread ?? 0
   return (
     <ul className="flex gap-1 overflow-x-auto">
       {NAV[role].map((item) => (
@@ -72,6 +76,7 @@ function NavItems({ role }: { role: Me['role'] }) {
             }
           >
             {item.label}
+            {item.to === '/app/inbox' && <UnreadBadge count={unread} />}
           </NavLink>
         </li>
       ))}

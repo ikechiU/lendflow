@@ -161,8 +161,8 @@ Every push to `main` runs the GitHub Actions pipeline:
 - [x] Time machine and demo reset
 - [ ] Admin dashboard with PAR and collections charts
 - [ ] Public loan calculator on the landing page
-- [ ] In-app Outbox for notifications
-- [ ] Payment reminders before a due date, by email (Mailjet) or browser notification
+- [x] In-app Outbox for notifications
+- [x] Payment reminders before a due date, by email (Mailjet) or browser notification
 
 **v1.1: planned**
 - [ ] Client-side calculator engine sharing the backend's golden vectors

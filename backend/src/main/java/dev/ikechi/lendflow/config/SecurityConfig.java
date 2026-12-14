@@ -39,6 +39,8 @@ public class SecurityConfig {
 						"/api/v1/auth/refresh", "/api/v1/auth/logout", "/api/v1/auth/demo-login").permitAll()
 				// Stripe's webhook: no user, authenticated by its Stripe-Signature header instead.
 				.requestMatchers(HttpMethod.POST, "/api/v1/webhooks/stripe").permitAll()
+				// Links in emails: the token in the body is the credential.
+				.requestMatchers(HttpMethod.POST, "/api/v1/email/confirm", "/api/v1/email/unsubscribe").permitAll()
 				// Lets error responses keep their real status instead of becoming 401.
 				.requestMatchers("/error").permitAll()
 				.anyRequest().authenticated())

@@ -16,5 +16,5 @@ app.demo.idle-reset-minutes=60
 # Fixed seed so screenshots and the Loom video match after every reset.
 app.demo.seed=20261207
 
-# Notifications go to the in-app Outbox; nothing is emailed.
-app.demo.outbox-only=true
+# Reminders always reach the in-app Inbox. They are emailed only to addresses whose owners confirmed
+# them, and only when MAIL_FROM and the Mailjet keys are set (see .env).

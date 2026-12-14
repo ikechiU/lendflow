@@ -48,7 +48,10 @@ public class RateLimitFilter extends OncePerRequestFilter {
 			new Rule("demo-switch", "POST", "/api/v1/demo/switch", 60, Duration.ofMinutes(1)),
 			new Rule("register", "POST", "/api/v1/auth/register", 5, Duration.ofHours(1)),
 			// Each call can open a Stripe Checkout Session.
-			new Rule("checkout", "POST", "/api/v1/loans/*/checkout-session", 10, Duration.ofMinutes(1)));
+			new Rule("checkout", "POST", "/api/v1/loans/*/checkout-session", 10, Duration.ofMinutes(1)),
+			new Rule("reminder-signup", "POST", "/api/v1/reminders/email", 5, Duration.ofHours(1)),
+			new Rule("email-resend", "POST", "/api/v1/me/email/confirmation", 5, Duration.ofHours(1)),
+			new Rule("email-links", "POST", "/api/v1/email/*", 20, Duration.ofMinutes(1)));
 
 	private final Cache<String, Bucket> buckets = Caffeine.newBuilder()
 		.expireAfterAccess(Duration.ofHours(1))

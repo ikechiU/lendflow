@@ -11,6 +11,7 @@ import java.util.Objects;
 
 import dev.ikechi.lendflow.domain.finance.BusinessClock;
 import dev.ikechi.lendflow.loan.InstallmentRepository;
+import dev.ikechi.lendflow.notify.ReminderService;
 import dev.ikechi.lendflow.servicing.LoanServicer.Totals;
 import dev.ikechi.lendflow.servicing.ServicingDtos.RunView;
 import dev.ikechi.lendflow.user.UserRepository;
@@ -56,8 +57,12 @@ public class ServicingService {
 
 	private final TransactionTemplate tx;
 
+	private final ReminderService reminders;
+
 	public ServicingService(ServicingRunRepository runs, InstallmentRepository installments, LoanServicer servicer,
-			UserRepository users, BusinessClock businessClock, Clock clock, TransactionTemplate tx) {
+			UserRepository users, BusinessClock businessClock, Clock clock, TransactionTemplate tx,
+			ReminderService reminders) {
+		this.reminders = reminders;
 		this.runs = runs;
 		this.installments = installments;
 		this.servicer = servicer;
@@ -106,6 +111,16 @@ public class ServicingService {
 		catch (RuntimeException ex) {
 			outcome = ServicingRun.Status.FAILED;
 			log.error("Servicing run {} for {} failed", run.getId(), businessDate, ex);
+		}
+		// Reminders follow the same business date; a failure here never fails the servicing run.
+		try {
+			int sent = reminders.remind(businessDate);
+			if (sent > 0) {
+				log.info("Payment reminders for {}: {}", businessDate, sent);
+			}
+		}
+		catch (RuntimeException ex) {
+			log.error("Payment reminders for {} failed", businessDate, ex);
 		}
 		Totals done = totals;
 		ServicingRun.Status status = outcome;

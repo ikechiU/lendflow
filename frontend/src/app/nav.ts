@@ -9,6 +9,7 @@ export const NAV: Record<Role, NavItem[]> = {
     { to: '/app/loans', label: 'My loans' },
     { to: '/app/applications', label: 'My applications' },
     { to: '/app/apply', label: 'Apply' },
+    { to: '/app/inbox', label: 'Inbox' },
   ],
   LOAN_OFFICER: [
     { to: '/app', label: 'Home', end: true },

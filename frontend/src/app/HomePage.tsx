@@ -1,4 +1,6 @@
 import { useSession } from '@/auth/useSession'
+import { Alert } from '@/components/ui/alert'
+import { useEmailStatus } from '@/notify/useEmailStatus'
 import { roleLabel } from '@/auth/roles'
 import { Link } from 'react-router'
 import { buttonVariants } from '@/components/ui/button-variants'
@@ -33,8 +35,8 @@ const START: Record<string, { title: string; text: string; to: string; cta: stri
 }
 
 const NEXT_UP: Record<string, string[]> = {
-  BORROWER: ['Reminders before a payment is due, by email or browser notification', 'An early payoff quote'],
-  LOAN_OFFICER: ['Collections queue by days past due', 'Payment reminders sent before due dates'],
+  BORROWER: ['An early payoff quote', 'A loan calculator on the landing page'],
+  LOAN_OFFICER: ['Collections queue by days past due', 'An early payoff quote for borrowers'],
   ADMIN: ['Watch PAR on the dashboard', 'Collections and aging charts'],
 }
 
@@ -48,6 +50,7 @@ export function HomePage() {
         <p className="text-sm font-medium text-brand">{roleLabel(user.role)}</p>
         <h1 className="text-3xl font-semibold">Welcome, {user.fullName.split(' ')[0]}</h1>
       </header>
+      {user.role === 'BORROWER' && !user.demo && <ConfirmEmailPrompt />}
       <div className="grid gap-4 md:grid-cols-2">
         {(START[user.role] ?? []).map((item) => (
           <Card key={item.to} className="flex flex-col gap-3 p-6">
@@ -86,5 +89,19 @@ export function HomePage() {
         </Card>
       </div>
     </div>
+  )
+}
+
+/** Registered borrowers get reminders by email only once they confirm their address. */
+function ConfirmEmailPrompt() {
+  const status = useEmailStatus(true)
+  if (!status || status.confirmed) return null
+  return (
+    <Alert tone="warning" className="flex flex-wrap items-center justify-between gap-3">
+      <span>Confirm your email to get payment reminders. We sent a link to {status.email}.</span>
+      <Link to="/app/inbox" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+        Resend or change settings
+      </Link>
+    </Alert>
   )
 }

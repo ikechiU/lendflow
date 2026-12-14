@@ -22,6 +22,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/email/reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Turn emailed reminders on or off */
+        put: operations["setReminders"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/applications/{id}": {
         parameters: {
             query?: never;
@@ -92,6 +109,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reminders/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Demo visitors: email the demo borrower's reminders to your own address, after you confirm it */
+        post: operations["subscribe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/products": {
         parameters: {
             query?: never;
@@ -104,6 +138,40 @@ export interface paths {
         put?: never;
         /** Create a loan product (admin) */
         post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark every notification read */
+        post: operations["markRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/email/confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send the account's confirmation email again */
+        post: operations["resend"];
         delete?: never;
         options?: never;
         head?: never;
@@ -138,6 +206,40 @@ export interface paths {
         put?: never;
         /** Borrower: open Stripe Checkout for everything owed on the next installment (10 per minute). Returns the Checkout URL; opening it again while it is open returns the same session */
         post: operations["checkout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/email/unsubscribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop reminders to an address from the link in any reminder */
+        post: operations["unsubscribe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/email/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm an address from the link in its confirmation email */
+        post: operations["confirm"];
         delete?: never;
         options?: never;
         head?: never;
@@ -383,6 +485,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in user's Outbox: payment reminders, newest first */
+        get: operations["outbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -392,6 +511,23 @@ export interface paths {
         };
         /** The signed-in user: role and approval limit */
         get: operations["me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether reminders are emailed to the signed-in user */
+        get: operations["emailStatus"];
         put?: never;
         post?: never;
         delete?: never;
@@ -601,6 +737,25 @@ export interface components {
             maxAprPercent?: number;
             /** @description True when maxAprPercent is above the APR warning cap */
             aprWarning?: boolean;
+        };
+        RemindersRequest: {
+            enabled: boolean;
+        };
+        /** @description Where this user's reminders are emailed */
+        EmailStatus: {
+            /** @description Demo accounts are shared: visitors add their own address instead */
+            demo?: boolean;
+            /** @description The account's address; null for demo accounts */
+            email?: string;
+            /** @description The address has been confirmed */
+            confirmed?: boolean;
+            /** @description Confirmed and not unsubscribed */
+            remindersOn?: boolean;
+            /**
+             * Format: date-time
+             * @description When the last confirmation email was queued
+             */
+            confirmationSentAt?: string;
         };
         DraftRequest: {
             /**
@@ -843,6 +998,33 @@ export interface components {
              */
             disbursementDate?: string;
         };
+        SubscribeRequest: {
+            /** Format: email */
+            email: string;
+        };
+        Message: {
+            message?: string;
+        };
+        NotificationView: {
+            /** Format: int64 */
+            id?: number;
+            /** @enum {string} */
+            kind?: "PAYMENT_DUE_SOON" | "PAYMENT_DUE_TODAY";
+            title?: string;
+            body?: string;
+            /** Format: int64 */
+            loanId?: number;
+            /** Format: date */
+            businessDate?: string;
+            read?: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        Outbox: {
+            items?: components["schemas"]["NotificationView"][];
+            /** Format: int32 */
+            unread?: number;
+        };
         RepaymentRequest: {
             /** @example 380.3 */
             amount: number;
@@ -995,6 +1177,14 @@ export interface components {
             installmentNumber?: number;
             /** Format: date-time */
             expiresAt?: string;
+        };
+        TokenRequest: {
+            token: string;
+        };
+        LinkResult: {
+            /** @description Masked, e.g. ib…@gmail.com */
+            email?: string;
+            message?: string;
         };
         TravelRequest: {
             /**
@@ -1223,6 +1413,30 @@ export interface operations {
             };
         };
     };
+    setReminders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemindersRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EmailStatus"];
+                };
+            };
+        };
+    };
     get_1: {
         parameters: {
             query?: never;
@@ -1359,6 +1573,30 @@ export interface operations {
             };
         };
     };
+    subscribe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscribeRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Message"];
+                };
+            };
+        };
+    };
     list: {
         parameters: {
             query?: {
@@ -1401,6 +1639,46 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ProductResponse"];
+                };
+            };
+        };
+    };
+    markRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Outbox"];
+                };
+            };
+        };
+    };
+    resend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EmailStatus"];
                 };
             };
         };
@@ -1454,6 +1732,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CheckoutView"];
+                };
+            };
+        };
+    };
+    unsubscribe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TokenRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LinkResult"];
+                };
+            };
+        };
+    };
+    confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TokenRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LinkResult"];
                 };
             };
         };
@@ -1806,6 +2132,26 @@ export interface operations {
             };
         };
     };
+    outbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Outbox"];
+                };
+            };
+        };
+    };
     me: {
         parameters: {
             query?: never;
@@ -1822,6 +2168,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MeResponse"];
+                };
+            };
+        };
+    };
+    emailStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EmailStatus"];
                 };
             };
         };

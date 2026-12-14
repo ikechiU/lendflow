@@ -99,3 +99,8 @@ export type TravelResult = { clock: DemoClock; servicing: ServicingRun | null }
 
 export type CheckoutView = DeepRequired<Schemas['CheckoutView']>
 export type CheckoutStatus = Nullable<DeepRequired<Schemas['CheckoutStatusView']>, 'problem'>
+
+export type NotificationItem = Nullable<DeepRequired<Schemas['NotificationView']>, 'loanId'>
+export type Outbox = { items: NotificationItem[]; unread: number }
+export type EmailStatus = Nullable<DeepRequired<Schemas['EmailStatus']>, 'email' | 'confirmationSentAt'>
+export type LinkResult = DeepRequired<Schemas['LinkResult']>
