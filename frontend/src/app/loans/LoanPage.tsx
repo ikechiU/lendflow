@@ -16,6 +16,7 @@ import { LoanStatusChip } from '@/loans/StatusChip'
 import { loans } from '@/loans/api'
 import { dateTime, day, installmentWord, money, percent } from '@/lib/format'
 import { useLoad } from '@/lib/useLoad'
+import { scheduleWindow } from '@/loans/scheduleWindow'
 import { cn } from '@/lib/utils'
 import { CheckoutReturn, PayByCard } from './CardPayment'
 
@@ -179,21 +180,18 @@ function InstallmentChip({ status }: { status: InstallmentView }) {
   )
 }
 
-const WINDOW = 8
-
 /** Long schedules show a window starting just before the oldest unpaid installment, until expanded. */
 function Installments({ rows: all }: { rows: InstallmentRow[] }) {
   const [expanded, setExpanded] = useState(false)
   const anyFees = all.some((r) => r.penaltyDue > 0)
-  const firstUnpaid = all.findIndex((r) => r.status !== 'PAID')
-  const start = firstUnpaid < 0 ? Math.max(0, all.length - WINDOW) : Math.max(0, firstUnpaid - 2)
-  const collapsible = all.length > WINDOW + 2
-  const rows = expanded || !collapsible ? all : all.slice(start, start + WINDOW)
-  const before = rows[0] ? all.indexOf(rows[0]) : 0
-  const after = all.length - before - rows.length
+  const { rows, before, after, collapsible } = scheduleWindow(all, expanded)
   return (
     <div className="space-y-3">
-      {before > 0 && <p className="text-xs text-muted-foreground">{before} earlier {before === 1 ? 'installment' : 'installments'} hidden</p>}
+      {before > 0 && (
+        <Button variant="outline" size="sm" onClick={() => setExpanded(true)} aria-expanded={false}>
+          Show {before} earlier {before === 1 ? 'installment' : 'installments'} (paid)
+        </Button>
+      )}
       <table className="hidden w-full text-sm whitespace-nowrap sm:table [&_td]:px-1.5 [&_td:first-child]:pl-0 [&_td:last-child]:pr-0 [&_th]:px-1.5 [&_th:first-child]:pl-0 [&_th:last-child]:pr-0">
         <caption className="sr-only">Installments</caption>
         <thead>
