@@ -1,5 +1,6 @@
 import { Navigate, useLocation } from 'react-router'
 import { useSession } from '@/auth/useSession'
+import { SessionLoading } from '@/components/SessionLoading'
 import { AppShell } from './AppShell'
 import { DemoResetScreen } from './DemoResetScreen'
 
@@ -9,11 +10,7 @@ export function RequireAuth() {
   const location = useLocation()
 
   if (session.status === 'loading') {
-    return (
-      <div className="flex min-h-dvh items-center justify-center" aria-busy="true">
-        <p className="text-sm text-muted-foreground">Loading your session…</p>
-      </div>
-    )
+    return <SessionLoading />
   }
   if (session.status === 'demoReset') {
     return <DemoResetScreen />

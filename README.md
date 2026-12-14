@@ -71,7 +71,8 @@ API documentation (Swagger UI) is served at **`/api/docs`**.
 | Reducing balance | Equal installments; interest on the opening balance; the final installment closes the loan to exactly 0.00, so it absorbs the compounded half-cent rounding of the level payment (about ±$1 on a 30-year 6% mortgage) |
 | APR | Solved for the rate that equates the net amount disbursed to the present value of all installments (Newton–Raphson with bisection fallback) |
 | Payment allocation | Oldest installment first; within an installment: penalty → interest → principal |
-| Late fee | One-time fee per installment after the product's grace period |
+| Late fee | One-time fee per installment once it is more than the grace period late: the late-fee rate × the installment's unpaid principal and interest. Grace and rate are fixed on the loan at disbursement. Charged by the daily servicing job (00:05 business time, plus a catch-up at startup); rerunning never charges twice |
+| Days past due | Business date − due date of the oldest unpaid installment; an installment is overdue from the day after its due date |
 | Affordability | Debt-to-income ratio, with configurable green / amber / red thresholds |
 | PAR*n* | Outstanding principal of loans more than *n* days past due ÷ total active outstanding principal |
 
@@ -153,9 +154,9 @@ Every push to `main` runs the GitHub Actions pipeline:
 - [x] Repository, CI/CD and health endpoint live at lendflow.ikechi.dev
 - [x] Schedule engine (flat and reducing balance), APR and golden-vector tests
 - [x] Authentication, roles and one-click demo logins
-- [ ] Loan products, applications and the approval workflow with maker-checker
-- [ ] Disbursement, repayments and payment allocation
-- [ ] Daily servicing job: overdue flags, late fees and days past due
+- [x] Loan products, applications and the approval workflow with maker-checker
+- [x] Disbursement, repayments and payment allocation
+- [x] Daily servicing job: overdue flags, late fees and days past due
 - [ ] Stripe Checkout repayments with verified webhooks
 - [ ] Time machine and demo reset
 - [ ] Admin dashboard with PAR and collections charts

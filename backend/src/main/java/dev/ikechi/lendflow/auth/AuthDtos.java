@@ -38,11 +38,12 @@ public final class AuthDtos {
 	public record AuthResponse(String accessToken, String tokenType, long expiresIn, MeResponse user) {
 	}
 
-	public record MeResponse(long id, String email, String fullName, Role role, BigDecimal approvalLimit) {
+	public record MeResponse(long id, String email, String fullName, Role role, BigDecimal approvalLimit,
+			@Schema(description = "True for the three one-click demo accounts, which can switch role") boolean demo) {
 
 		public static MeResponse of(User user) {
 			return new MeResponse(user.getId(), user.getEmail(), user.getFullName(), user.getRole(),
-					user.getApprovalLimit());
+					user.getApprovalLimit(), DemoAccounts.isDemo(user));
 		}
 
 	}

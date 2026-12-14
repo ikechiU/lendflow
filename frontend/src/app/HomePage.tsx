@@ -32,7 +32,7 @@ const START: Record<string, { title: string; text: string; to: string; cta: stri
 
 const NEXT_UP: Record<string, string[]> = {
   BORROWER: ['Pay an installment by card', 'Reminders before a payment is due'],
-  LOAN_OFFICER: ['Late fees applied automatically', 'Collections queue by days past due'],
+  LOAN_OFFICER: ['Collections queue by days past due', 'Card payments through Stripe'],
   ADMIN: ['Watch PAR on the dashboard', 'Fast-forward the time machine'],
 }
 

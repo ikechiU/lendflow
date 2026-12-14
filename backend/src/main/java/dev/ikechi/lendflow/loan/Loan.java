@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 
+import dev.ikechi.lendflow.domain.finance.Delinquency;
 import dev.ikechi.lendflow.domain.finance.Frequency;
 import dev.ikechi.lendflow.domain.finance.InterestMethod;
 import dev.ikechi.lendflow.product.LoanProduct;
@@ -89,6 +90,12 @@ public class Loan {
 	@Column(name = "closed_on")
 	private LocalDate closedOn;
 
+	@Column(name = "grace_days", nullable = false, updatable = false)
+	private int graceDays;
+
+	@Column(name = "late_fee_rate", nullable = false, precision = 9, scale = 6, updatable = false)
+	private BigDecimal lateFeeRate;
+
 	@Column(name = "disbursed_by", updatable = false)
 	private Long disbursedBy;
 
@@ -107,7 +114,8 @@ public class Loan {
 	/** Everything fixed at disbursement. */
 	public record Terms(BigDecimal principal, BigDecimal annualRate, InterestMethod interestMethod, Frequency frequency,
 			int termCount, BigDecimal fee, BigDecimal netDisbursed, BigDecimal totalInterest,
-			BigDecimal installmentAmount, BigDecimal apr, LocalDate disbursedOn, LocalDate maturityDate) {
+			BigDecimal installmentAmount, BigDecimal apr, LocalDate disbursedOn, LocalDate maturityDate,
+			Delinquency.Policy lateFees) {
 	}
 
 	public Loan(long applicationId, User borrower, LoanProduct product, Terms terms, Long disbursedBy, Instant now) {
@@ -126,9 +134,16 @@ public class Loan {
 		this.apr = terms.apr();
 		this.disbursedOn = terms.disbursedOn();
 		this.maturityDate = terms.maturityDate();
+		this.graceDays = terms.lateFees().graceDays();
+		this.lateFeeRate = terms.lateFees().lateFeeRate();
 		this.disbursedBy = disbursedBy;
 		this.createdAt = now;
 		this.updatedAt = now;
+	}
+
+	/** Late-fee terms fixed at disbursement. */
+	public Delinquency.Policy lateFees() {
+		return new Delinquency.Policy(graceDays, lateFeeRate);
 	}
 
 	/** Paid off: the last installment was settled on {@code on}. */

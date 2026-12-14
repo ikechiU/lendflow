@@ -1,7 +1,7 @@
 import type { AuthResponse } from '@/api/types'
 import { __resetForTests, authFetch, demoLogin, getSession, logout, refresh, restoreSession, USER_GONE } from './session'
 
-const user = { id: 2, email: 'officer@example.com', fullName: 'Sam Okafor', role: 'LOAN_OFFICER', approvalLimit: 10000 } as const
+const user = { id: 2, email: 'officer@example.com', fullName: 'Sam Okafor', role: 'LOAN_OFFICER', approvalLimit: 10000, demo: true } as const
 
 function authBody(token: string): AuthResponse {
   return { accessToken: token, tokenType: 'Bearer', expiresIn: 900, user: { ...user } }

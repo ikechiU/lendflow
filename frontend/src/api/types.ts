@@ -92,3 +92,4 @@ export type LoanSummary = Nullable<DeepRequired<Schemas['LoanSummary']>, 'nextDu
 export type LoanPage = { items: LoanSummary[]; page: number; size: number; totalItems: number; totalPages: number }
 export type RepaymentRequest = Schemas['RepaymentRequest']
 export type RepaymentResult = { repayment: RepaymentRow; loan: LoanDetail }
+export type ServicingRun = Nullable<DeepRequired<Schemas['RunView']>, 'startedBy' | 'finishedAt'>

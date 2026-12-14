@@ -8,6 +8,7 @@ import { loginSchema, type LoginForm } from '@/auth/schemas'
 import { login } from '@/auth/session'
 import { useSession } from '@/auth/useSession'
 import { DemoNotice } from '@/components/DemoNotice'
+import { SessionLoading } from '@/components/SessionLoading'
 import { FormField } from '@/components/FormField'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -23,6 +24,11 @@ export function LoginPage() {
 
   if (session.status === 'signedIn') {
     return <Navigate to={next} replace />
+  }
+  // Until the refresh cookie has been checked we don't know if this visitor is signed in. Showing the
+  // form meanwhile let a signed-in user click a demo role (and swap accounts) just before the redirect.
+  if (session.status === 'loading') {
+    return <SessionLoading />
   }
 
   async function onSubmit(values: LoginForm) {

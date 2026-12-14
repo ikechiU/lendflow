@@ -7,6 +7,7 @@ import { registerSchema, type RegisterForm } from '@/auth/schemas'
 import { register as registerBorrower } from '@/auth/session'
 import { useSession } from '@/auth/useSession'
 import { DemoNotice } from '@/components/DemoNotice'
+import { SessionLoading } from '@/components/SessionLoading'
 import { FormField } from '@/components/FormField'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -28,6 +29,10 @@ export function RegisterPage() {
 
   if (session.status === 'signedIn') {
     return <Navigate to="/app" replace />
+  }
+  // Until the refresh cookie has been checked we don't know if this visitor is already signed in.
+  if (session.status === 'loading') {
+    return <SessionLoading />
   }
 
   async function onSubmit(values: RegisterForm) {

@@ -184,6 +184,62 @@ class AuthFlowTests {
 		mvc.perform(json(post("/api/v1/auth/demo-login"), "{\"role\": \"SUPERUSER\"}")).andExpect(status().isBadRequest());
 	}
 
+	@Test
+	void demoAccountsAreFlaggedAndRegisteredUsersAreNot() throws Exception {
+		me(accessToken(demoLogin("ADMIN"))).andExpect(jsonPath("$.demo").value(true));
+		MvcResult registered = register(registration(uniqueEmail())).andExpect(status().isCreated()).andReturn();
+		assertThat((Boolean) JsonPath.read(registered.getResponse().getContentAsString(), "$.user.demo")).isFalse();
+	}
+
+	// ---- demo role switch ---------------------------------------------------------------------
+
+	private ResultActions switchRole(String token, String role, String ip) throws Exception {
+		return mvc.perform(post("/api/v1/demo/switch").header("X-Real-IP", ip)
+			.header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"role\": \"" + role + "\"}"));
+	}
+
+	@Test
+	void demoAccountSwitchesRoleAndGetsANewSession() throws Exception {
+		String token = accessToken(demoLogin("BORROWER"));
+		MvcResult result = switchRole(token, "ADMIN", UUID.randomUUID().toString())
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.user.role").value("ADMIN"))
+			.andExpect(jsonPath("$.user.demo").value(true))
+			.andReturn();
+		refreshCookie(result);
+		me(accessToken(result)).andExpect(jsonPath("$.email").value("admin@example.com"));
+	}
+
+	@Test
+	void registeredUsersCannotSwitchIntoTheDemoAccounts() throws Exception {
+		MvcResult registered = register(registration(uniqueEmail())).andExpect(status().isCreated()).andReturn();
+		switchRole(accessToken(registered), "ADMIN", UUID.randomUUID().toString()).andExpect(status().isForbidden());
+	}
+
+	@Test
+	void switchingNeedsASignedInUser() throws Exception {
+		mvc.perform(json(post("/api/v1/demo/switch"), "{\"role\": \"ADMIN\"}")).andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void switchingAllows60PerMinuteSeparatelyFromDemoLogins() throws Exception {
+		String ip = "203.0.113.77";
+		// Use up this IP's demo-login allowance first: switching must not share it.
+		for (int i = 0; i < 10; i++) {
+			mvc.perform(post("/api/v1/auth/demo-login").header("X-Real-IP", ip)
+				.contentType(MediaType.APPLICATION_JSON).content("{\"role\": \"BORROWER\"}")).andExpect(status().isOk());
+		}
+		String token = accessToken(demoLogin("BORROWER"));
+		String[] roles = { "BORROWER", "LOAN_OFFICER", "ADMIN" };
+		for (int i = 0; i < 60; i++) {
+			switchRole(token, roles[i % 3], ip).andExpect(status().isOk());
+		}
+		switchRole(token, "ADMIN", ip).andExpect(status().isTooManyRequests())
+			.andExpect(header().exists("Retry-After"));
+	}
+
 	// ---- refresh rotation ---------------------------------------------------------------------
 
 	@Test

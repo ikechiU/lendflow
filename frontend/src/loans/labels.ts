@@ -34,6 +34,8 @@ export const METHOD_LABELS = { FLAT: 'Flat rate', REDUCING_BALANCE: 'Reducing ba
 export const LOAN_TIMELINE_LABELS: Record<string, string> = {
   DISBURSED: 'Disbursed',
   REPAYMENT: 'Payment recorded',
+  OVERDUE: 'Payment missed',
+  LATE_FEE: 'Late fee charged',
   CLOSED: 'Paid off',
 }
 

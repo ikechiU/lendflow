@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.util.List;
 
+import dev.ikechi.lendflow.auth.DemoAccounts;
 import dev.ikechi.lendflow.user.Role;
 import dev.ikechi.lendflow.user.User;
 import dev.ikechi.lendflow.user.UserRepository;
@@ -34,9 +35,9 @@ public class DemoUsers implements ApplicationRunner {
 	}
 
 	public static final List<Account> ACCOUNTS = List.of(
-			new Account(Role.BORROWER, "borrower@example.com", "Jordan Avery", new BigDecimal("0.00")),
-			new Account(Role.LOAN_OFFICER, "officer@example.com", "Sam Okafor", new BigDecimal("10000.00")),
-			new Account(Role.ADMIN, "admin@example.com", "Morgan Chen", new BigDecimal("100000.00")));
+			new Account(Role.BORROWER, DemoAccounts.BORROWER, "Jordan Avery", new BigDecimal("0.00")),
+			new Account(Role.LOAN_OFFICER, DemoAccounts.OFFICER, "Sam Okafor", new BigDecimal("10000.00")),
+			new Account(Role.ADMIN, DemoAccounts.ADMIN, "Morgan Chen", new BigDecimal("100000.00")));
 
 	private final UserRepository users;
 

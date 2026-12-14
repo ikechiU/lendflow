@@ -8,6 +8,7 @@ import { loans } from '@/loans/api'
 import { day, money } from '@/lib/format'
 import { useLoad } from '@/lib/useLoad'
 import { cn } from '@/lib/utils'
+import { ServicingStrip } from './ServicingStrip'
 
 type Tab = { key: string; label: string; statuses: LoanStatus[]; minDpd: number }
 
@@ -38,6 +39,8 @@ export function LoansPage() {
           {staff ? 'Disbursed loans. Days past due count from the oldest unpaid installment.' : 'Your loans, what is left to pay and when.'}
         </p>
       </header>
+
+      {staff && <ServicingStrip canRun={user?.role === 'ADMIN'} onRan={list.reload} />}
 
       {staff && (
         <nav aria-label="Filter loans" className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">

@@ -1,25 +1,38 @@
 import { useState } from 'react'
+import { useLocation, useNavigate } from 'react-router'
 import type { Role } from '@/api/types'
 import { ROLES } from '@/auth/roles'
-import { demoLogin } from '@/auth/session'
+import { ApiError, applyAuthResponse, requestDemoSwitch } from '@/auth/session'
 import { cn } from '@/lib/utils'
+import { landingAfterSwitch } from './nav'
 
 /**
- * Switches between the three demo accounts without signing out. Each switch is a demo-login, so
- * the token, role and approval limit all change together, in every open tab.
+ * Switches between the three demo accounts without signing out, so the token, role and approval
+ * limit all change together, in every open tab. If the new role can't see the current page, it
+ * lands on the nearest page it can (see landingAfterSwitch).
  */
 export function RoleSwitcher({ current }: { current: Role }) {
+  const navigate = useNavigate()
+  const location = useLocation()
   const [pending, setPending] = useState<Role | null>(null)
-  const [failed, setFailed] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   async function switchTo(role: Role) {
     if (role === current) return
     setPending(role)
-    setFailed(false)
+    setError(null)
     try {
-      await demoLogin(role)
-    } catch {
-      setFailed(true)
+      const response = await requestDemoSwitch(role)
+      const target = landingAfterSwitch(location.pathname, role)
+      // Wait for the page (routes load lazily) so the new role never renders the old one.
+      if (target) await navigate(target, { replace: true })
+      applyAuthResponse(response)
+    } catch (e) {
+      setError(
+        e instanceof ApiError && e.status === 429
+          ? (e.problem.detail ?? 'Too many switches. Wait a moment and try again.')
+          : 'Couldn’t switch. Try again.',
+      )
     } finally {
       setPending(null)
     }
@@ -48,9 +61,9 @@ export function RoleSwitcher({ current }: { current: Role }) {
           </button>
         ))}
       </div>
-      {failed && (
+      {error && (
         <span role="alert" className="text-xs text-accent">
-          Couldn&rsquo;t switch. Try again.
+          {error}
         </span>
       )}
     </div>

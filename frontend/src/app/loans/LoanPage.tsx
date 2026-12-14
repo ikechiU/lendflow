@@ -121,7 +121,14 @@ export function LoanPage() {
 function Kpis({ loan }: { loan: LoanDetail }) {
   const b = loan.balances
   const tiles = [
-    { label: 'Outstanding', value: money(b.totalOutstanding), hint: `${money(b.principalOutstanding)} principal` },
+    {
+      label: 'Outstanding',
+      value: money(b.totalOutstanding),
+      hint:
+        b.penaltyOutstanding > 0
+          ? `Includes ${money(b.penaltyOutstanding)} late fees`
+          : `${money(b.principalOutstanding)} principal`,
+    },
     {
       label: 'Next payment',
       value: loan.nextDue ? money(loan.nextDue.amount) : '—',
@@ -169,6 +176,7 @@ const WINDOW = 8
 /** Long schedules show a window starting just before the oldest unpaid installment, until expanded. */
 function Installments({ rows: all }: { rows: InstallmentRow[] }) {
   const [expanded, setExpanded] = useState(false)
+  const anyFees = all.some((r) => r.penaltyDue > 0)
   const firstUnpaid = all.findIndex((r) => r.status !== 'PAID')
   const start = firstUnpaid < 0 ? Math.max(0, all.length - WINDOW) : Math.max(0, firstUnpaid - 2)
   const collapsible = all.length > WINDOW + 2
@@ -178,7 +186,7 @@ function Installments({ rows: all }: { rows: InstallmentRow[] }) {
   return (
     <div className="space-y-3">
       {before > 0 && <p className="text-xs text-muted-foreground">{before} earlier {before === 1 ? 'installment' : 'installments'} hidden</p>}
-      <table className="hidden w-full text-sm sm:table">
+      <table className="hidden w-full text-sm whitespace-nowrap sm:table [&_td]:px-1.5 [&_td:first-child]:pl-0 [&_td:last-child]:pr-0 [&_th]:px-1.5 [&_th:first-child]:pl-0 [&_th:last-child]:pr-0">
         <caption className="sr-only">Installments</caption>
         <thead>
           <tr className="border-b text-left text-xs text-muted-foreground">
@@ -186,6 +194,7 @@ function Installments({ rows: all }: { rows: InstallmentRow[] }) {
             <th scope="col" className="py-2 font-medium">Due</th>
             <th scope="col" className="py-2 text-right font-medium">Principal</th>
             <th scope="col" className="py-2 text-right font-medium">Interest</th>
+            {anyFees && <th scope="col" className="py-2 text-right font-medium">Late fee</th>}
             <th scope="col" className="py-2 text-right font-medium">Due total</th>
             <th scope="col" className="py-2 text-right font-medium">Paid</th>
             <th scope="col" className="py-2 pl-4 font-medium">Status</th>
@@ -197,7 +206,12 @@ function Installments({ rows: all }: { rows: InstallmentRow[] }) {
               <td className="py-1.5 text-muted-foreground">{row.number}</td>
               <td className="py-1.5 font-sans">{day(row.dueDate)}</td>
               <td className="py-1.5 text-right">{money(row.principalDue)}</td>
-              <td className="py-1.5 text-right">{money(row.interestDue + row.penaltyDue)}</td>
+              <td className="py-1.5 text-right">{money(row.interestDue)}</td>
+              {anyFees && (
+                <td className={cn('py-1.5 text-right', row.penaltyDue > 0 && 'text-orange-900')}>
+                  {row.penaltyDue > 0 ? money(row.penaltyDue) : '—'}
+                </td>
+              )}
               <td className="py-1.5 text-right font-medium">{money(row.amountDue)}</td>
               <td className="py-1.5 text-right">{row.amountPaid > 0 ? money(row.amountPaid) : '—'}</td>
               <td className="py-1.5 pl-4 font-sans">

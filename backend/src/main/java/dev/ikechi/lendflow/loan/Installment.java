@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 
+import dev.ikechi.lendflow.domain.finance.Delinquency;
 import dev.ikechi.lendflow.domain.finance.Money;
 import dev.ikechi.lendflow.domain.finance.PaymentAllocator;
 import jakarta.persistence.Column;
@@ -92,6 +93,29 @@ public class Installment {
 		}
 	}
 
+	/** This installment as the daily servicing rules see it. */
+	public Delinquency.State delinquency() {
+		return new Delinquency.State(dueDate, status == InstallmentStatus.OVERDUE, penaltyAppliedAt != null,
+				principalDue.subtract(principalPaid).add(interestDue.subtract(interestPaid)));
+	}
+
+	/** Applies what the servicing rules decided for today. */
+	public void apply(Delinquency.Action action, Instant now) {
+		if (status == InstallmentStatus.PAID) {
+			throw new IllegalStateException("installment " + number + " is already paid");
+		}
+		if (action.markOverdue()) {
+			this.status = InstallmentStatus.OVERDUE;
+		}
+		if (action.assessFee()) {
+			if (penaltyAppliedAt != null) {
+				throw new IllegalStateException("installment " + number + " already has its late fee");
+			}
+			this.penaltyDue = penaltyDue.add(action.lateFee());
+			this.penaltyAppliedAt = now;
+		}
+	}
+
 	public boolean isPaid() {
 		return status == InstallmentStatus.PAID;
 	}
@@ -146,6 +170,10 @@ public class Installment {
 
 	public InstallmentStatus getStatus() {
 		return status;
+	}
+
+	public Instant getPenaltyAppliedAt() {
+		return penaltyAppliedAt;
 	}
 
 	public LocalDate getPaidOn() {

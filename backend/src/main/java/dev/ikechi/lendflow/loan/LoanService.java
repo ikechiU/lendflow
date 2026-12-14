@@ -27,6 +27,7 @@ import dev.ikechi.lendflow.audit.AuditLog;
 import dev.ikechi.lendflow.config.AppProperties;
 import dev.ikechi.lendflow.domain.application.ApplicationStatus;
 import dev.ikechi.lendflow.domain.finance.BusinessClock;
+import dev.ikechi.lendflow.domain.finance.Delinquency;
 import dev.ikechi.lendflow.domain.finance.LoanQuote;
 import dev.ikechi.lendflow.domain.finance.LoanTerms;
 import dev.ikechi.lendflow.domain.finance.Money;
@@ -135,7 +136,9 @@ public class LoanService {
 				new Loan.Terms(terms.principal(), terms.annualRate(), terms.method(), terms.frequency(),
 						terms.termCount(), quote.cost().fee(), quote.cost().netDisbursed(), schedule.totalInterest(),
 						schedule.installmentAmount(), quote.cost().apr().setScale(6, RoundingMode.HALF_UP), today,
-						schedule.installments().getLast().dueDate()),
+						schedule.installments().getLast().dueDate(),
+						new Delinquency.Policy(application.getProduct().getGraceDays(),
+								application.getProduct().getLateFeeRate())),
 				userId, now));
 		installments.saveAll(schedule.installments()
 			.stream()

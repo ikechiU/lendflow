@@ -12,6 +12,7 @@ import type {
   ProductRequest,
   RepaymentRequest,
   RepaymentResult,
+  ServicingRun,
   StatusCount,
 } from '@/api/types'
 
@@ -55,4 +56,9 @@ export const loans = {
     unwrap<RepaymentResult>(
       api.POST('/api/v1/loans/{id}/repayments', { params: { path: { id }, header: { 'Idempotency-Key': key } }, body }),
     ),
+}
+
+export const servicing = {
+  recent: () => unwrap<ServicingRun[]>(api.GET('/api/v1/servicing/runs')),
+  runNow: () => unwrap<ServicingRun>(api.POST('/api/v1/servicing/runs')),
 }

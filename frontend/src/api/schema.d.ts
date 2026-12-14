@@ -40,6 +40,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/servicing/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The last 10 runs of the daily servicing job, newest first (officer, admin) */
+        get: operations["recent"];
+        put?: never;
+        /** Run the servicing job now for today's business date: overdue flags and late fees (admin). Safe to repeat */
+        post: operations["runNow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schedule/preview": {
         parameters: {
             query?: never;
@@ -86,6 +104,23 @@ export interface paths {
         put?: never;
         /** Record a payment received outside the app (officer, admin). Retries with the same Idempotency-Key return the first result */
         post: operations["recordRepayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/demo/switch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Demo only: switch a signed-in demo account to another demo role (60 per minute per IP) */
+        post: operations["switchRole"];
         delete?: never;
         options?: never;
         head?: never;
@@ -633,6 +668,46 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
         };
+        RunView: {
+            /** Format: int64 */
+            id?: number;
+            /**
+             * Format: date
+             * @description The business date the run serviced
+             */
+            businessDate?: string;
+            /** @enum {string} */
+            kind?: "SCHEDULED" | "MANUAL";
+            /** @description Who started a manual run; null for scheduled runs */
+            startedBy?: string;
+            /** @enum {string} */
+            status?: "RUNNING" | "DONE" | "FAILED";
+            /** Format: date-time */
+            startedAt?: string;
+            /** Format: date-time */
+            finishedAt?: string;
+            /**
+             * Format: int32
+             * @description Loans with an unpaid installment past due that the run looked at
+             */
+            loansChecked?: number;
+            /**
+             * Format: int32
+             * @description Installments newly marked overdue
+             */
+            installmentsOverdue?: number;
+            /**
+             * Format: int32
+             * @description Late fees charged
+             */
+            lateFees?: number;
+            lateFeeTotal?: number;
+            /**
+             * Format: int32
+             * @description Loans that failed and will be retried by the next run
+             */
+            loansFailed?: number;
+        };
         SchedulePreviewRequest: {
             /** @example 10000 */
             principal: number;
@@ -802,6 +877,31 @@ export interface components {
             createdAt?: string;
             allocations?: components["schemas"]["AllocationRow"][];
         };
+        DemoLoginRequest: {
+            /**
+             * @example LOAN_OFFICER
+             * @enum {string}
+             */
+            role: "BORROWER" | "LOAN_OFFICER" | "ADMIN";
+        };
+        AuthResponse: {
+            accessToken?: string;
+            tokenType?: string;
+            /** Format: int64 */
+            expiresIn?: number;
+            user?: components["schemas"]["MeResponse"];
+        };
+        MeResponse: {
+            /** Format: int64 */
+            id?: number;
+            email?: string;
+            fullName?: string;
+            /** @enum {string} */
+            role?: "BORROWER" | "LOAN_OFFICER" | "ADMIN";
+            approvalLimit?: number;
+            /** @description True for the three one-click demo accounts, which can switch role */
+            demo?: boolean;
+        };
         RegisterRequest: {
             /**
              * Format: email
@@ -821,33 +921,10 @@ export interface components {
              */
             formElapsedMs?: number;
         };
-        AuthResponse: {
-            accessToken?: string;
-            tokenType?: string;
-            /** Format: int64 */
-            expiresIn?: number;
-            user?: components["schemas"]["MeResponse"];
-        };
-        MeResponse: {
-            /** Format: int64 */
-            id?: number;
-            email?: string;
-            fullName?: string;
-            /** @enum {string} */
-            role?: "BORROWER" | "LOAN_OFFICER" | "ADMIN";
-            approvalLimit?: number;
-        };
         LoginRequest: {
             /** Format: email */
             email: string;
             password: string;
-        };
-        DemoLoginRequest: {
-            /**
-             * @example LOAN_OFFICER
-             * @enum {string}
-             */
-            role: "BORROWER" | "LOAN_OFFICER" | "ADMIN";
         };
         DeclineRequest: {
             /** @example DTI above policy. */
@@ -1029,6 +1106,46 @@ export interface operations {
             };
         };
     };
+    recent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RunView"][];
+                };
+            };
+        };
+    };
+    runNow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RunView"];
+                };
+            };
+        };
+    };
     preview: {
         parameters: {
             query?: never;
@@ -1124,6 +1241,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["RepaymentResult"];
+                };
+            };
+        };
+    };
+    switchRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DemoLoginRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthResponse"];
                 };
             };
         };

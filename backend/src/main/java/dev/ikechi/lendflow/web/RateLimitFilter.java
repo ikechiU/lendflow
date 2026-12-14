@@ -36,6 +36,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
 			new Rule("schedule-preview", "POST", "/api/v1/schedule/preview", 60, Duration.ofMinutes(1)),
 			new Rule("login", "POST", "/api/v1/auth/login", 10, Duration.ofMinutes(1)),
 			new Rule("demo-login", "POST", "/api/v1/auth/demo-login", 10, Duration.ofMinutes(1)),
+			// Switching role in the demo banner: only for signed-in demo users, so a looser limit.
+			new Rule("demo-switch", "POST", "/api/v1/demo/switch", 60, Duration.ofMinutes(1)),
 			new Rule("register", "POST", "/api/v1/auth/register", 5, Duration.ofHours(1)));
 
 	private final Cache<String, Bucket> buckets = Caffeine.newBuilder()

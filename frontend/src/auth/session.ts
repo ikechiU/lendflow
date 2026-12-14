@@ -206,11 +206,30 @@ export async function register(body: {
   return response.user
 }
 
-/** One-click demo sign-in; also how the role switcher changes role. */
+/** One-click demo sign-in from the sign-in page or the "demo was reset" screen. */
 export async function demoLogin(role: Role): Promise<Me> {
   const response = await postJson<AuthResponse>('/api/v1/auth/demo-login', { role })
   applyAuthResponse(response)
   return response.user
+}
+
+/**
+ * The demo banner's role switcher: a signed-in demo account asks for another demo account. It has its
+ * own, looser rate limit than demoLogin, so clicking through the roles doesn't run out.
+ *
+ * Returns the response without applying it, so the caller can move to a page the new role can see
+ * in the same tick as it calls applyAuthResponse (otherwise the new role renders the old page first).
+ */
+export async function requestDemoSwitch(role: Role): Promise<AuthResponse> {
+  const response = await authFetch('/api/v1/demo/switch', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ role }),
+  })
+  if (!response.ok) {
+    throw new ApiError(response.status, await readProblem(response))
+  }
+  return (await response.json()) as AuthResponse
 }
 
 export async function logout(): Promise<void> {
@@ -232,9 +251,9 @@ export async function restoreSession(): Promise<void> {
 }
 
 /** Test-only: reset module state between tests. */
-export function __resetForTests() {
+export function __resetForTests(status: SessionStatus = 'loading') {
   accessToken = null
   inflight = null
   clearTimeout(refreshTimer)
-  state = { status: 'loading', user: null, updatedAt: 0 }
+  state = { status, user: null, updatedAt: 0 }
 }
