@@ -231,6 +231,22 @@ class NotificationTests extends ApiTestSupport {
 		assertThat(emailsTo(borrowerEmail())).hasSize(1);
 	}
 
+	@Test
+	void aConfirmationThatNeverWentOutDoesNotMakeThemWait() throws Exception {
+		call(borrower, post("/api/v1/me/email/confirmation")).andExpect(status().isOk());
+		// Email was off, or the address was outside MAIL_ONLY_TO: the dispatcher skipped it.
+		jdbc.sql("UPDATE emails SET status = 'SKIPPED' WHERE to_address = :a").param("a", borrowerEmail()).update();
+		call(borrower, post("/api/v1/me/email/confirmation")).andExpect(status().isOk());
+		// Mailjet refused it three times.
+		jdbc.sql("UPDATE emails SET status = 'FAILED' WHERE to_address = :a AND status = 'PENDING'")
+			.param("a", borrowerEmail()).update();
+		call(borrower, post("/api/v1/me/email/confirmation")).andExpect(status().isOk());
+		// This one is queued, so asking again straight away is refused as before.
+		call(borrower, post("/api/v1/me/email/confirmation")).andExpect(status().isTooManyRequests());
+		assertThat(emailsTo(borrowerEmail())).extracting(e -> e.get("status"))
+			.containsExactly("SKIPPED", "FAILED", "PENDING");
+	}
+
 	// ---- demo visitors ------------------------------------------------------------------------------
 
 	@Test
@@ -243,6 +259,12 @@ class NotificationTests extends ApiTestSupport {
 		}
 		assertThat(emailsTo(visitor)).extracting(e -> e.get("kind")).containsExactly("CONFIRM");
 		assertThat((String) emailsTo(visitor).get(0).get("body")).contains("daily reset");
+
+		// Sent while email was off: the next sign-up sends a real one instead of waiting a day.
+		jdbc.sql("UPDATE emails SET status = 'SKIPPED' WHERE to_address = :a").param("a", visitor).update();
+		call(demo, post("/api/v1/reminders/email").header("X-Real-IP", UUID.randomUUID().toString()),
+				"{\"email\": \"" + visitor + "\"}").andExpect(status().isAccepted());
+		assertThat(emailsTo(visitor)).extracting(e -> e.get("status")).containsExactly("SKIPPED", "PENDING");
 		call(demo, get("/api/v1/me/email")).andExpect(jsonPath("$.demo").value(true))
 			.andExpect(jsonPath("$.email").doesNotExist());
 	}

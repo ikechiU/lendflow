@@ -221,9 +221,23 @@ public class EmailRecipients {
 		return user;
 	}
 
+	/**
+	 * Whether a confirmation went out recently enough to make the person wait. Only one still queued or
+	 * actually sent counts: one skipped (email off, address outside MAIL_ONLY_TO) or failed never
+	 * reached them, so asking again sends a fresh one at once.
+	 */
 	private boolean recentlySent(Recipient recipient, Duration within) {
-		return recipient.confirmationSentAt() != null
-				&& recipient.confirmationSentAt().isAfter(clock.instant().minus(within));
+		if (recipient.confirmationSentAt() == null
+				|| !recipient.confirmationSentAt().isAfter(clock.instant().minus(within))) {
+			return false;
+		}
+		Optional<String> latest = jdbc.sql("""
+				SELECT status FROM emails WHERE recipient_id = :id AND kind = 'CONFIRM'
+				ORDER BY id DESC LIMIT 1""")
+			.param("id", recipient.id())
+			.query(String.class)
+			.optional();
+		return latest.map(status -> status.equals("PENDING") || status.equals("SENT")).orElse(true);
 	}
 
 	private void sendConfirmation(Recipient recipient, String fullName) {
