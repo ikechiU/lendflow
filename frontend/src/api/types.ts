@@ -96,3 +96,6 @@ export type ServicingRun = Nullable<DeepRequired<Schemas['RunView']>, 'startedBy
 
 export type DemoClock = Nullable<DeepRequired<Schemas['ClockView']>, 'nextResetAt'>
 export type TravelResult = { clock: DemoClock; servicing: ServicingRun | null }
+
+export type CheckoutView = DeepRequired<Schemas['CheckoutView']>
+export type CheckoutStatus = Nullable<DeepRequired<Schemas['CheckoutStatusView']>, 'problem'>

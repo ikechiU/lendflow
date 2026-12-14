@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Logo } from '@/components/Logo'
+import { resetTimeMountain } from '@/lib/resetTime'
 
 /** Centered card for sign-in and sign-up, with a short pitch beside it on wide screens. */
 export function AuthLayout({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
@@ -16,7 +17,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
             in one demo you can click through in three minutes.
           </p>
         </div>
-        <p className="text-sm text-primary-foreground/60">Demo data only. Resets daily at 11:00 GMT+1.</p>
+        <p className="text-sm text-primary-foreground/60">Demo data only. Resets daily at {resetTimeMountain()}.</p>
       </aside>
       <main className="flex items-center justify-center px-4 py-10 sm:px-8">
         <div className="w-full max-w-md space-y-6">

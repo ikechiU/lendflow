@@ -40,6 +40,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/webhooks/stripe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stripe only: Checkout events, verified by the Stripe-Signature header */
+        post: operations["webhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/servicing/runs": {
         parameters: {
             query?: never;
@@ -104,6 +121,23 @@ export interface paths {
         put?: never;
         /** Record a payment received outside the app (officer, admin). Retries with the same Idempotency-Key return the first result */
         post: operations["recordRepayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/loans/{id}/checkout-session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Borrower: open Stripe Checkout for everything owed on the next installment (10 per minute). Returns the Checkout URL; opening it again while it is open returns the same session */
+        post: operations["checkout"];
         delete?: never;
         options?: never;
         head?: never;
@@ -426,6 +460,23 @@ export interface paths {
         };
         /** Today's business date, how far the time machine has moved it, and the next reset */
         get: operations["clock"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checkout-sessions/{sessionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Borrower: whether a card payment has been confirmed and recorded yet */
+        get: operations["status"];
         put?: never;
         post?: never;
         delete?: never;
@@ -853,6 +904,8 @@ export interface components {
         };
         LoanActions: {
             canRecordRepayment?: boolean;
+            /** @description The viewer is this loan's borrower, it is active, and card payments are set up */
+            canPayByCard?: boolean;
         };
         LoanDetail: {
             /** Format: int64 */
@@ -927,6 +980,21 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
             allocations?: components["schemas"]["AllocationRow"][];
+        };
+        CheckoutView: {
+            /** @description Send the borrower here to pay on Stripe Checkout */
+            url?: string;
+            /** @description Stripe's Checkout Session id */
+            sessionId?: string;
+            /** @description What the borrower pays: everything owed on the installment, late fee included */
+            amount?: number;
+            /**
+             * Format: int32
+             * @description The installment being paid (1-based)
+             */
+            installmentNumber?: number;
+            /** Format: date-time */
+            expiresAt?: string;
         };
         TravelRequest: {
             /**
@@ -1047,6 +1115,18 @@ export interface components {
             totalItems?: number;
             /** Format: int32 */
             totalPages?: number;
+        };
+        CheckoutStatusView: {
+            sessionId?: string;
+            /** Format: int64 */
+            loanId?: number;
+            /** @enum {string} */
+            status?: "OPEN" | "PAID" | "FAILED" | "EXPIRED" | "REVIEW";
+            amount?: number;
+            /** Format: int32 */
+            installmentNumber?: number;
+            /** @description Why a paid session could not be applied (status REVIEW) */
+            problem?: string;
         };
         ApplicationSummary: {
             /** Format: int64 */
@@ -1191,6 +1271,30 @@ export interface operations {
             };
         };
     };
+    webhook: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Stripe-Signature"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     recent: {
         parameters: {
             query?: never;
@@ -1326,6 +1430,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["RepaymentResult"];
+                };
+            };
+        };
+    };
+    checkout: {
+        parameters: {
+            query?: never;
+            header?: {
+                Origin?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CheckoutView"];
                 };
             };
         };
@@ -1783,6 +1911,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ClockView"];
+                };
+            };
+        };
+    };
+    status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CheckoutStatusView"];
                 };
             };
         };

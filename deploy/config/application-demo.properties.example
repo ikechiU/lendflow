@@ -6,9 +6,9 @@
 # The app.demo.* keys are read by features that are not built yet; they are listed
 # here so the profile's shape is settled up front.
 
-# Nightly wipe and reseed at 03:00 UTC.
-app.demo.reset-cron=0 0 3 * * *
-app.demo.reset-zone=UTC
+# Daily wipe and reseed at 10:00 UTC (11:00 GMT+1). These are the defaults; set them only to change them.
+app.demo.reset.cron=0 0 10 * * *
+app.demo.reset.zone=UTC
 
 # Automatic return to today after this long without a clock change (only when offset_days != 0).
 app.demo.idle-reset-minutes=60

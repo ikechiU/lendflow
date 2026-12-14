@@ -2,6 +2,7 @@ import { RotateCcw } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { DemoLoginButtons } from '@/auth/DemoLoginButtons'
 import { Logo } from '@/components/Logo'
+import { resetTimeMountain } from '@/lib/resetTime'
 
 /** Shown when the access token belongs to a user that a demo reset deleted. */
 export function DemoResetScreen() {
@@ -16,7 +17,7 @@ export function DemoResetScreen() {
           </span>
           <h1 className="text-3xl font-semibold">The demo was reset</h1>
           <p className="text-muted-foreground">
-            The demo data is wiped and reseeded every day at 11:00 GMT+1, and whenever an admin returns the time
+            The demo data is wiped and reseeded every day at {resetTimeMountain()}, and whenever an admin returns the time
             machine to today. Your changes are gone, but you can jump straight back in.
           </p>
         </div>

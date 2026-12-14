@@ -91,10 +91,12 @@ public class LoanService {
 
 	private final AppProperties properties;
 
+	private final CardPayments cardPayments;
+
 	public LoanService(LoanRepository loans, InstallmentRepository installments, RepaymentRepository repayments,
 			RepaymentAllocationRepository allocations, LoanApplicationRepository applications, UserRepository users,
 			AuditLog audit, Idempotency idempotency, BusinessClock businessClock, Clock clock,
-			AppProperties properties) {
+			AppProperties properties, CardPayments cardPayments) {
 		this.loans = loans;
 		this.installments = installments;
 		this.repayments = repayments;
@@ -106,6 +108,7 @@ public class LoanService {
 		this.businessClock = businessClock;
 		this.clock = clock;
 		this.properties = properties;
+		this.cardPayments = cardPayments;
 	}
 
 	// ---- disbursement -----------------------------------------------------------------------------
@@ -195,6 +198,85 @@ public class LoanService {
 		idempotency.remember(userId, key, hash, HttpStatus.CREATED.value(), repayment.getId());
 		return new Recorded(new RepaymentResult(row(repayment, Map.of(), names(List.of(userId))), detail(loan, officer)),
 				false);
+	}
+
+	/**
+	 * What a borrower pays when they pay by card: everything still owed on their oldest unpaid
+	 * installment, late fee included. Only the loan's own borrower can pay it, and only while active.
+	 */
+	@Transactional(readOnly = true)
+	public CardPaymentTarget cardPaymentTarget(long userId, long loanId) {
+		User viewer = user(userId);
+		Loan loan = loans.findDetailed(loanId).orElseThrow(LoanService::notFound);
+		if (!loan.getBorrower().getId().equals(viewer.getId())) {
+			// Staff record payments by hand; they never pay with the borrower's card.
+			throw isStaff(viewer) ? new ApiProblemException(HttpStatus.FORBIDDEN, "Borrowers only",
+					"Only the borrower can pay by card. Record payments received another way instead.") : notFound();
+		}
+		if (loan.getStatus() != LoanStatus.ACTIVE) {
+			throw new ApiProblemException(HttpStatus.CONFLICT, "Loan not active",
+					"This loan is " + loan.getStatus() + ". There is nothing to pay.");
+		}
+		Installment next = installments.findByLoanIdOrderByNumberAsc(loanId)
+			.stream()
+			.filter(i -> !i.isPaid())
+			.findFirst()
+			.orElseThrow();
+		return new CardPaymentTarget(loan.getId(), next.getId(), next.getNumber(), loan.getTermCount(),
+				Money.cents(next.outstanding().total()), viewer.getId(), viewer.getEmail(), loan.getProduct().getName(),
+				loan.getCreatedAt());
+	}
+
+	/** One installment to pay by card, and what Checkout needs to describe it. */
+	public record CardPaymentTarget(long loanId, long installmentId, int installmentNumber, int installmentCount,
+			BigDecimal amount, long borrowerId, String borrowerEmail, String productName, Instant loanCreatedAt) {
+	}
+
+	/**
+	 * Records a card payment that Stripe has confirmed. Keyed on the PaymentIntent, so a replayed
+	 * webhook finds the first repayment instead of posting twice. Never throws for a payment that
+	 * cannot be applied: Stripe already has the money, so the caller keeps it for review instead.
+	 */
+	@Transactional
+	public CardPayment recordCardPayment(long loanId, BigDecimal amount, String paymentIntentId, String note) {
+		Loan loan = loans.findForUpdate(loanId).orElse(null);
+		if (loan == null) {
+			return CardPayment.notApplied("The loan no longer exists.");
+		}
+		var earlier = repayments.findByStripePaymentIntentId(paymentIntentId);
+		if (earlier.isPresent()) {
+			return new CardPayment(earlier.get().getId(), true, null);
+		}
+		if (loan.getStatus() != LoanStatus.ACTIVE) {
+			return CardPayment.notApplied("The loan was already " + loan.getStatus() + ".");
+		}
+		BigDecimal owed = installments.findByLoanIdOrderByNumberAsc(loanId)
+			.stream()
+			.filter(i -> !i.isPaid())
+			.map(i -> i.outstanding().total())
+			.reduce(BigDecimal.ZERO, BigDecimal::add);
+		if (amount.compareTo(owed) > 0) {
+			return CardPayment.notApplied(usd(amount) + " paid, but only " + usd(owed) + " was owed by then.");
+		}
+		Repayment repayment = apply(loan, amount, businessClock.today(), RepaymentSource.STRIPE, paymentIntentId, note,
+				null);
+		return new CardPayment(repayment.getId(), false, null);
+	}
+
+	/**
+	 * The outcome of a card payment: the repayment (and whether it already existed), or why it could
+	 * not be applied.
+	 */
+	public record CardPayment(Long repaymentId, boolean alreadyRecorded, String problem) {
+
+		static CardPayment notApplied(String problem) {
+			return new CardPayment(null, false, problem);
+		}
+
+		public boolean applied() {
+			return repaymentId != null;
+		}
+
 	}
 
 	/** A recorded repayment and whether it was replayed from an earlier request with the same key. */
@@ -334,7 +416,8 @@ public class LoanService {
 					.map(e -> new TimelineEntry(e.getAction(), e.getFromStatus(), e.getToStatus(),
 							names.get(e.getActorId()), e.getNote(), e.getCreatedAt()))
 					.toList(),
-				new LoanActions(canRecord));
+				new LoanActions(canRecord, loan.getStatus() == LoanStatus.ACTIVE
+						&& b.getId().equals(viewer.getId()) && cardPayments.available()));
 	}
 
 	private static InstallmentRow installmentRow(Installment i, Installment next, LocalDate today) {

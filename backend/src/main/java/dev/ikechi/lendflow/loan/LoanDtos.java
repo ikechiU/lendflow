@@ -73,7 +73,9 @@ public final class LoanDtos {
 	public record ProductRef(long id, String name) {
 	}
 
-	public record LoanActions(boolean canRecordRepayment) {
+	public record LoanActions(boolean canRecordRepayment,
+			@Schema(description = "The viewer is this loan's borrower, it is active, and card payments are set up")
+			boolean canPayByCard) {
 	}
 
 	public record TimelineEntry(String action, String fromStatus, String toStatus, String actorName, String note,

@@ -22,14 +22,22 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Per-client rate limits (Bucket4j, keyed on X-Real-IP). Each rule has its own bucket per IP.
- * The checkout limit joins {@link #RULES} with Stripe repayments.
+ * Per-client rate limits (Bucket4j, keyed on X-Real-IP). Each rule has its own bucket per IP. A
+ * {@code *} in a rule's path matches one path segment.
  */
 @Component
 public class RateLimitFilter extends OncePerRequestFilter {
 
 	/** A limit of {@code capacity} requests per {@code period} for one method and path. */
 	public record Rule(String name, String method, String path, int capacity, Duration period) {
+
+		boolean matches(String requestPath) {
+			if (!path.contains("*")) {
+				return path.equals(requestPath);
+			}
+			return requestPath.matches(java.util.regex.Pattern.quote(path).replace("*", "\\E[^/]+\\Q"));
+		}
+
 	}
 
 	static final List<Rule> RULES = List.of(
@@ -38,7 +46,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
 			new Rule("demo-login", "POST", "/api/v1/auth/demo-login", 10, Duration.ofMinutes(1)),
 			// Switching role in the demo banner: only for signed-in demo users, so a looser limit.
 			new Rule("demo-switch", "POST", "/api/v1/demo/switch", 60, Duration.ofMinutes(1)),
-			new Rule("register", "POST", "/api/v1/auth/register", 5, Duration.ofHours(1)));
+			new Rule("register", "POST", "/api/v1/auth/register", 5, Duration.ofHours(1)),
+			// Each call can open a Stripe Checkout Session.
+			new Rule("checkout", "POST", "/api/v1/loans/*/checkout-session", 10, Duration.ofMinutes(1)));
 
 	private final Cache<String, Bucket> buckets = Caffeine.newBuilder()
 		.expireAfterAccess(Duration.ofHours(1))
@@ -76,7 +86,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
 	private static Rule match(HttpServletRequest request) {
 		String path = request.getRequestURI();
 		for (Rule rule : RULES) {
-			if (rule.method().equalsIgnoreCase(request.getMethod()) && rule.path().equals(path)) {
+			if (rule.method().equalsIgnoreCase(request.getMethod()) && rule.matches(path)) {
 				return rule;
 			}
 		}

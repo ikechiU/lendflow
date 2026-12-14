@@ -17,6 +17,7 @@ import { loans } from '@/loans/api'
 import { dateTime, day, installmentWord, money, percent } from '@/lib/format'
 import { useLoad } from '@/lib/useLoad'
 import { cn } from '@/lib/utils'
+import { CheckoutReturn, PayByCard } from './CardPayment'
 
 export function LoanPage() {
   const { user } = useSession()
@@ -56,6 +57,7 @@ export function LoanPage() {
         <LoanStatusChip status={loan.status} daysPastDue={loan.daysPastDue} className="text-sm" />
       </header>
 
+      <CheckoutReturn onPaid={load.reload} />
       {justDisbursed && loan.repayments.length === 0 && (
         <Alert tone="info" className="flex items-start gap-2">
           <CircleCheck className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden="true" />
@@ -94,7 +96,13 @@ export function LoanPage() {
             <LoanTerms loan={loan} />
           </Card>
         </div>
-        <aside className={cn('space-y-6', loan.actions.canRecordRepayment && 'max-lg:order-first')}>
+        <aside
+          className={cn(
+            'space-y-6',
+            (loan.actions.canRecordRepayment || loan.actions.canPayByCard) && 'max-lg:order-first',
+          )}
+        >
+          {loan.actions.canPayByCard && <PayByCard loan={loan} />}
           {loan.actions.canRecordRepayment && (
             <RecordRepayment
               key={loan.repayments.length}

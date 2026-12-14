@@ -157,7 +157,7 @@ Every push to `main` runs the GitHub Actions pipeline:
 - [x] Loan products, applications and the approval workflow with maker-checker
 - [x] Disbursement, repayments and payment allocation
 - [x] Daily servicing job: overdue flags, late fees and days past due
-- [ ] Stripe Checkout repayments with verified webhooks
+- [x] Stripe Checkout repayments with verified webhooks
 - [x] Time machine and demo reset
 - [ ] Admin dashboard with PAR and collections charts
 - [ ] Public loan calculator on the landing page

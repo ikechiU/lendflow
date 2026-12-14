@@ -38,10 +38,3 @@ export function useDemoClock(userId: number | undefined): DemoClock | null {
   }, [userId])
   return clock
 }
-
-/** "11:00 AM GMT+1" in the visitor's own time zone. */
-export function resetTime(nextResetAt: string): string {
-  return new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }).format(
-    new Date(nextResetAt),
-  )
-}

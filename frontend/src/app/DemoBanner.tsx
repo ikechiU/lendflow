@@ -1,5 +1,6 @@
 import type { Me } from '@/api/types'
-import { resetTime, useDemoClock } from '@/demo/clock'
+import { useDemoClock } from '@/demo/clock'
+import { resetTimeMountain } from '@/lib/resetTime'
 import { day } from '@/lib/format'
 import { RoleSwitcher } from './RoleSwitcher'
 
@@ -20,7 +21,7 @@ export function DemoBanner({ user }: { user: Me }) {
               Business date {day(clock.today)} ({clock.offsetDays} {clock.offsetDays === 1 ? 'day' : 'days'} ahead) ·
             </span>
           )}
-          Resets daily at {clock?.nextResetAt ? resetTime(clock.nextResetAt) : '11:00 GMT+1'}. Don&rsquo;t enter real
+          Resets daily at {resetTimeMountain(clock?.nextResetAt ?? undefined)}. Don&rsquo;t enter real
           personal data.
         </p>
         {user.demo ? (
