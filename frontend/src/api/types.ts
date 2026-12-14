@@ -104,3 +104,5 @@ export type NotificationItem = Nullable<DeepRequired<Schemas['NotificationView']
 export type Outbox = { items: NotificationItem[]; unread: number }
 export type EmailStatus = Nullable<DeepRequired<Schemas['EmailStatus']>, 'email' | 'confirmationSentAt'>
 export type LinkResult = DeepRequired<Schemas['LinkResult']>
+
+export type Dashboard = DeepRequired<Schemas['Dashboard']>

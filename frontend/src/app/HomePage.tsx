@@ -37,7 +37,7 @@ const START: Record<string, { title: string; text: string; to: string; cta: stri
 const NEXT_UP: Record<string, string[]> = {
   BORROWER: ['An early payoff quote', 'A loan calculator on the landing page'],
   LOAN_OFFICER: ['Collections queue by days past due', 'An early payoff quote for borrowers'],
-  ADMIN: ['Watch PAR on the dashboard', 'Collections and aging charts'],
+  ADMIN: ['A mock credit bureau check on applications', 'A dark theme'],
 }
 
 export function HomePage() {

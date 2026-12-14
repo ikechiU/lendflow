@@ -159,7 +159,7 @@ Every push to `main` runs the GitHub Actions pipeline:
 - [x] Daily servicing job: overdue flags, late fees and days past due
 - [x] Stripe Checkout repayments with verified webhooks
 - [x] Time machine and demo reset
-- [ ] Admin dashboard with PAR and collections charts
+- [x] Admin dashboard with PAR and collections charts
 - [ ] Public loan calculator on the landing page
 - [x] In-app Outbox for notifications
 - [x] Payment reminders before a due date, by email (Mailjet) or browser notification

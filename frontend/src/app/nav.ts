@@ -13,11 +13,13 @@ export const NAV: Record<Role, NavItem[]> = {
   ],
   LOAN_OFFICER: [
     { to: '/app', label: 'Home', end: true },
+    { to: '/app/dashboard', label: 'Dashboard' },
     { to: '/app/applications', label: 'Queue' },
     { to: '/app/loans', label: 'Loans' },
   ],
   ADMIN: [
     { to: '/app', label: 'Home', end: true },
+    { to: '/app/dashboard', label: 'Dashboard' },
     { to: '/app/applications', label: 'Queue' },
     { to: '/app/loans', label: 'Loans' },
     { to: '/app/products', label: 'Products' },

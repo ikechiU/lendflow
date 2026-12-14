@@ -604,6 +604,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Portfolio at risk, aging and collections as of the business date */
+        get: operations["dashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/checkout-sessions/{sessionId}": {
         parameters: {
             query?: never;
@@ -1305,6 +1322,70 @@ export interface components {
             totalItems?: number;
             /** Format: int32 */
             totalPages?: number;
+        };
+        Aging: {
+            /** @enum {string} */
+            bucket?: "CURRENT" | "D1_30" | "D31_60" | "D61_90" | "D90_PLUS";
+            /** Format: int32 */
+            loans?: number;
+            principal?: number;
+        };
+        /** @description One business month: what fell due and what was collected */
+        CollectionMonth: {
+            /** @example 2027-01 */
+            month?: string;
+            /** @description Installment amounts (with late fees) that fell due in the month, up to today */
+            due?: number;
+            /** @description Repayments received in the month, including payments made early */
+            collected?: number;
+        };
+        Dashboard: {
+            /**
+             * Format: date
+             * @description The business date everything is measured on
+             */
+            asOf?: string;
+            summary?: components["schemas"]["Summary"];
+            par?: components["schemas"]["Par"][];
+            aging?: components["schemas"]["Aging"][];
+            collections?: components["schemas"]["CollectionMonth"][];
+            /** @description The five loans furthest behind */
+            mostOverdue?: components["schemas"]["OpenLoan"][];
+        };
+        OpenLoan: {
+            /** Format: int64 */
+            loanId?: number;
+            borrower?: string;
+            principal?: number;
+            pastDue?: number;
+            /** Format: int32 */
+            daysPastDue?: number;
+        };
+        Par: {
+            /** Format: int32 */
+            days?: number;
+            /** Format: int32 */
+            loans?: number;
+            principal?: number;
+            ratio?: number;
+        };
+        Summary: {
+            /**
+             * Format: int32
+             * @description Active loans
+             */
+            activeLoans?: number;
+            /** @description Principal still owed on active loans */
+            outstandingPrincipal?: number;
+            /** @description Unpaid principal, interest and fees on installments due before today */
+            pastDue?: number;
+            /** @description Principal disbursed so far in the business month */
+            disbursedThisMonth?: number;
+            /**
+             * Format: int32
+             * @description Loans disbursed so far in the business month
+             */
+            loansDisbursedThisMonth?: number;
         };
         CheckoutStatusView: {
             sessionId?: string;
@@ -2277,6 +2358,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ClockView"];
+                };
+            };
+        };
+    };
+    dashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Dashboard"];
                 };
             };
         };

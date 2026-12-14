@@ -39,6 +39,7 @@ export const routes: RouteObject[] = [
       },
       { path: 'loans', lazy: () => import('@/app/loans/LoansPage').then((m) => ({ Component: m.LoansPage })) },
       { path: 'loans/:id', lazy: () => import('@/app/loans/LoanPage').then((m) => ({ Component: m.LoanPage })) },
+      { path: 'dashboard', lazy: () => import('@/app/dashboard/DashboardPage').then((m) => ({ Component: m.DashboardPage })) },
       { path: 'inbox', lazy: () => import('@/app/InboxPage').then((m) => ({ Component: m.InboxPage })) },
       { path: 'products', lazy: () => import('@/app/products/ProductsPage').then((m) => ({ Component: m.ProductsPage })) },
     ],
