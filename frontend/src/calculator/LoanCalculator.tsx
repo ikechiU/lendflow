@@ -1,4 +1,5 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
+import { format } from 'date-fns'
 import { Link } from 'react-router'
 import { ArrowRight } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button-variants'
@@ -7,22 +8,33 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { day, money, percent } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { check, DEFAULTS, type CalculatorInputs, type Method } from './inputs'
-import { useQuotes } from './useQuotes'
+import { check, DEFAULTS, type CalculatorInputs, type Method, type Valid } from './inputs'
+import { price } from './price'
 
 const METHODS: { value: Method; label: string; hint: string }[] = [
   { value: 'REDUCING_BALANCE', label: 'Reducing balance', hint: 'Interest on what you still owe' },
   { value: 'FLAT', label: 'Flat', hint: 'Interest on the full amount, every month' },
 ]
 
-/** Public loan calculator: priced by the same API that prices real applications. */
+const DEFAULT_VALUE = (check(DEFAULTS) as { value: Valid }).value
+
+/** Public loan calculator. Priced in the browser by a port of the engine that prices real applications. */
 export function LoanCalculator() {
   const [inputs, setInputs] = useState<CalculatorInputs>(DEFAULTS)
   const checked = check(inputs)
-  const { quotes, loading, error } = useQuotes(checked.ok ? checked.value : null, inputs.method)
+  /** The last valid figures stay on screen while a field is being fixed. */
+  const [value, setValue] = useState<Valid>(DEFAULT_VALUE)
+  const [today] = useState(() => format(new Date(), 'yyyy-MM-dd'))
+  const [showSchedule, setShowSchedule] = useState(false)
+  const quotes = useMemo(() => price(value, inputs.method, today), [value, inputs.method, today])
   const errors = checked.ok ? {} : checked.errors
-  const set = (field: keyof CalculatorInputs) => (value: string) => setInputs((i) => ({ ...i, [field]: value }))
-  const stale = !checked.ok || loading
+  const stale = !checked.ok
+  const set = (field: keyof CalculatorInputs) => (text: string) => {
+    const next = { ...inputs, [field]: text }
+    setInputs(next)
+    const result = check(next)
+    if (result.ok) setValue(result.value)
+  }
   const q = quotes?.chosen
   const other = quotes?.other
   const extra = q && other ? other.totalInterest - q.totalInterest : 0
@@ -83,13 +95,12 @@ export function LoanCalculator() {
         </fieldset>
       </form>
 
-      <section aria-label="Your quote" aria-live="polite" aria-busy={stale} className="flex flex-col gap-5">
-        {error ? (
+      <section aria-label="Your quote" className="flex flex-col gap-5">
+        <Announcement text={q ? `Monthly payment ${money(q.installmentAmount)}, APR ${percent(q.aprPercent)}` : ''} />
+        {!q ? (
           <p role="alert" className="rounded-md bg-warning-bg p-4 text-sm text-warning-foreground">
-            {error}
+            This amount is too small for that many payments. Try a shorter term or a larger amount.
           </p>
-        ) : !q ? (
-          <p className="text-muted-foreground">{checked.ok ? 'Pricing your loan…' : 'Fix the highlighted fields to see a quote.'}</p>
         ) : (
           <div className={cn('flex flex-col gap-5 transition-opacity', stale && 'opacity-50')}>
             <div>
@@ -126,7 +137,7 @@ export function LoanCalculator() {
                 This APR is above the {percent(q.aprCapPercent)} cap many U.S. states use for consumer loans.
               </p>
             )}
-            <details className="text-sm">
+            <details className="text-sm" open={showSchedule} onToggle={(e) => setShowSchedule(e.currentTarget.open)}>
               <summary className="cursor-pointer text-muted-foreground">See the full schedule</summary>
               <div className="mt-2 max-h-72 overflow-auto">
                 <table className="w-full">
@@ -140,7 +151,8 @@ export function LoanCalculator() {
                     </tr>
                   </thead>
                   <tbody className="font-mono">
-                    {q.installments.map((r) => (
+                    {/* Up to 360 rows: built only when open, so dragging a slider stays smooth. */}
+                    {(showSchedule ? q.installments : []).map((r) => (
                       <tr key={r.number} className="border-b last:border-0">
                         <td className="py-1.5">{r.number}</td>
                         <td className="py-1.5 font-sans">{day(r.dueDate)}</td>
@@ -167,6 +179,20 @@ export function LoanCalculator() {
         </div>
       </section>
     </Card>
+  )
+}
+
+/** Reads the result out once the figures settle, not on every step of a slider. */
+function Announcement({ text }: { text: string }) {
+  const [settled, setSettled] = useState('')
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(text), 700)
+    return () => clearTimeout(timer)
+  }, [text])
+  return (
+    <p role="status" className="sr-only">
+      {settled}
+    </p>
   )
 }
 

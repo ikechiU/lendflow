@@ -21,6 +21,7 @@ LendFlow covers the full life of a loan, from the borrower's application to the 
 ### Highlights
 
 - **Correct money math.** Flat and reducing-balance (amortized) schedules, origination fees and an actuarially solved APR. All calculations use `BigDecimal` in a pure domain module and are covered by golden-vector tests.
+- **Instant public calculator.** A TypeScript port of the schedule engine prices loans in the browser, to the cent and without a request. Both engines must pass the same golden-vector file, so they can't drift apart. Real applications are always priced by the server.
 - **Maker-checker approvals.** Loans above an officer's approval limit need a second approver with a higher limit. This is enforced in the service layer and backed by a database constraint.
 - **Credit checks.** An officer can pull a score and the borrower's existing accounts, and see any debts left out of the application. The bureau is a mock with made-up data behind a `CreditBureauClient` interface, where an Equifax or TransUnion style provider would plug in.
 - **Stripe repayments.** Borrowers pay on Stripe Checkout. A signature-verified, idempotent webhook records each payment, so a replayed event can never post twice.
@@ -98,7 +99,7 @@ lendflow/
 ├── backend/            Spring Boot API
 │   └── src/main/java/.../domain/finance   pure money and schedule logic
 ├── frontend/           React app (Vite + TypeScript)
-├── shared/finance/     golden vectors shared by the Java engine and (v1.1) the TypeScript calculator
+├── shared/finance/     golden vectors shared by the Java engine and the TypeScript calculator
 ├── deploy/             Docker Compose for the server
 ├── docs/
 │   ├── technical-design.md
@@ -169,7 +170,7 @@ Every push to `main` runs the GitHub Actions pipeline:
 - [x] Payment reminders before a due date, by email (Mailjet) or browser notification
 
 **v1.1: planned**
-- [ ] Client-side calculator engine sharing the backend's golden vectors
+- [x] Client-side calculator engine sharing the backend's golden vectors
 - [x] Dark theme
 - [x] Collections view and early payoff quote
 - [x] Mock credit bureau

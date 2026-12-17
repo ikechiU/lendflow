@@ -44,7 +44,7 @@ export function LandingPage() {
               Price a loan
             </h2>
             <p className="text-muted-foreground">
-              The same engine that prices real applications in the demo: monthly payment, APR and every installment.
+              The same math that prices real applications in the demo: monthly payment, APR and every installment, as you type.
             </p>
           </div>
           <LoanCalculator />

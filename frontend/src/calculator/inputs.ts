@@ -11,36 +11,38 @@ export const DEFAULTS: CalculatorInputs = { amount: '10000', months: '12', rate:
 
 export const LIMITS = { amount: [100, 1_000_000], months: [1, 360], rate: [0, 100] } as const
 
+/** Checked inputs. The decimals stay text, so the engine gets exactly what was typed. */
 export interface Valid {
-  principal: number
+  principal: string
   termCount: number
-  annualRatePercent: number
+  annualRatePercent: string
 }
 
 export type Checked = { ok: true; value: Valid } | { ok: false; errors: Partial<Record<keyof Valid, string>> }
 
-function number(text: string): number {
-  const cleaned = text.replace(/[$,%\s]/g, '')
-  return cleaned === '' ? Number.NaN : Number(cleaned)
+/** The typed number as plain decimal text, or null if it isn't one, or is out of range or too precise. */
+function plain(text: string, [min, max]: readonly [number, number], decimals: number): string | null {
+  const match = /^(\d*)\.?(\d*)$/.exec(text.replace(/[$,%\s]/g, ''))
+  if (!match || (!match[1] && !match[2])) return null
+  const fraction = match[2].replace(/0+$/, '')
+  const value = (match[1] || '0') + (fraction && `.${fraction}`)
+  return fraction.length <= decimals && Number(value) >= min && Number(value) <= max ? value : null
 }
 
-/** Checks inputs against the same limits the API enforces, so a bad value never costs a request. */
+/** Checks inputs against the same limits the API enforces. */
 export function check(inputs: CalculatorInputs): Checked {
-  const principal = number(inputs.amount)
-  const termCount = number(inputs.months)
-  const annualRatePercent = number(inputs.rate)
-  const errors: Partial<Record<keyof Valid, string>> = {}
-  const [minA, maxA] = LIMITS.amount
-  if (!(principal >= minA && principal <= maxA) || Math.round(principal * 100) !== principal * 100) {
-    errors.principal = 'Enter $100 to $1,000,000'
+  const principal = plain(inputs.amount, LIMITS.amount, 2)
+  const months = plain(inputs.months, LIMITS.months, 0)
+  const annualRatePercent = plain(inputs.rate, LIMITS.rate, 4)
+  if (principal !== null && months !== null && annualRatePercent !== null) {
+    return { ok: true, value: { principal, termCount: Number(months), annualRatePercent } }
   }
-  const [minM, maxM] = LIMITS.months
-  if (!Number.isInteger(termCount) || termCount < minM || termCount > maxM) {
-    errors.termCount = 'Enter 1 to 360 months'
+  return {
+    ok: false,
+    errors: {
+      ...(principal === null && { principal: 'Enter $100 to $1,000,000' }),
+      ...(months === null && { termCount: 'Enter 1 to 360 months' }),
+      ...(annualRatePercent === null && { annualRatePercent: 'Enter 0% to 100%' }),
+    },
   }
-  const [minR, maxR] = LIMITS.rate
-  if (!(annualRatePercent >= minR && annualRatePercent <= maxR)) {
-    errors.annualRatePercent = 'Enter 0% to 100%'
-  }
-  return Object.keys(errors).length ? { ok: false, errors } : { ok: true, value: { principal, termCount, annualRatePercent } }
 }
