@@ -101,3 +101,12 @@ def externalConfig = ['application-prod.properties', 'application-demo.propertie
 tasks.named('bootJar') {
 	exclude externalConfig
 }
+
+// For the image build: everything bootJar needs, so the Dockerfile can keep it in one cached layer.
+tasks.register('downloadDependencies') {
+	def needed = files(configurations.compileClasspath, configurations.annotationProcessor, configurations.runtimeClasspath,
+			configurations.productionRuntimeClasspath)
+	doLast {
+		needed.files
+	}
+}

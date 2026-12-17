@@ -4,18 +4,18 @@
 FROM eclipse-temurin:21-jdk AS build
 WORKDIR /workspace
 
-# Dependencies first, so they stay cached until build files change.
+# Dependencies first, in a layer of their own: CI keeps it between runs, so only a change to the build
+# files downloads anything. Maven Central sometimes turns GitHub's servers away for a while, hence the retries.
 COPY gradlew settings.gradle build.gradle ./
 COPY gradle gradle
-# Retried: one failed download from Maven Central or the plugin portal should not fail a deploy.
-RUN --mount=type=cache,target=/root/.gradle \
-    for wait in 10 30 0; do \
-      ./gradlew --no-daemon -q dependencies > /dev/null && exit 0; \
+RUN for wait in 15 30 60 120 0; do \
+      ./gradlew --no-daemon -q downloadDependencies && exit 0; \
       echo "Could not download the dependencies" >&2; sleep $wait; \
     done; exit 1
 
+# Offline, so a dependency missing from the layer above fails here and not at random later.
 COPY src src
-RUN --mount=type=cache,target=/root/.gradle ./gradlew --no-daemon -q bootJar \
+RUN ./gradlew --no-daemon --offline -q bootJar \
  && java -Djarmode=tools -jar build/libs/*.jar extract --layers --launcher --destination extracted
 
 # ---- Runtime: JRE only, non-root ----
