@@ -4,7 +4,8 @@ import { ApiError } from '@/auth/session'
 import { Button } from '@/components/ui/button'
 import { servicing } from '@/loans/api'
 import { summary } from '@/loans/servicingSummary'
-import { ago, day } from '@/lib/format'
+import { day } from '@/lib/format'
+import { ago } from '@/lib/timeText'
 import { useLoad } from '@/lib/useLoad'
 
 /**

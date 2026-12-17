@@ -3,11 +3,11 @@ package dev.ikechi.lendflow.demo;
 import dev.ikechi.lendflow.auth.AuthController;
 import dev.ikechi.lendflow.auth.AuthDtos.AuthResponse;
 import dev.ikechi.lendflow.auth.AuthService;
-import dev.ikechi.lendflow.auth.DemoAccounts;
+import dev.ikechi.lendflow.auth.demo.DemoUsers;
 import dev.ikechi.lendflow.demo.DemoDtos.ClockView;
 import dev.ikechi.lendflow.demo.DemoDtos.TravelRequest;
 import dev.ikechi.lendflow.demo.DemoDtos.TravelResult;
-import dev.ikechi.lendflow.user.UserRepository;
+import dev.ikechi.lendflow.user.Role;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -35,13 +35,13 @@ public class DemoController {
 
 	private final AuthController authController;
 
-	private final UserRepository users;
+	private final DemoUsers demoUsers;
 
-	public DemoController(DemoService demo, AuthService auth, AuthController authController, UserRepository users) {
+	public DemoController(DemoService demo, AuthService auth, AuthController authController, DemoUsers demoUsers) {
 		this.demo = demo;
 		this.auth = auth;
 		this.authController = authController;
-		this.users = users;
+		this.demoUsers = demoUsers;
 	}
 
 	@GetMapping("/api/v1/demo/clock")
@@ -63,8 +63,7 @@ public class DemoController {
 			+ " everyone else sees the \"demo was reset\" screen")
 	public ResponseEntity<AuthResponse> reset() {
 		demo.reset(DemoService.ResetReason.RETURN_TO_TODAY);
-		return authController.respond(HttpStatus.OK,
-				auth.loginAs(users.findByEmail(DemoAccounts.ADMIN).orElseThrow()));
+		return authController.respond(HttpStatus.OK, auth.loginAs(demoUsers.user(Role.ADMIN)));
 	}
 
 }

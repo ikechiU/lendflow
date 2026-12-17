@@ -15,6 +15,10 @@ export default defineConfig(({ mode }) => {
         "@": fileURLToPath(new URL("./src", import.meta.url)),
       },
     },
+    build: {
+      // Small fonts would be inlined as data: URLs, which the Content-Security-Policy blocks.
+      assetsInlineLimit: (file) => (file.endsWith(".woff2") ? false : undefined),
+    },
     server: {
       // Same origin as production: /api goes to the Spring Boot backend.
       proxy: {
@@ -29,6 +33,8 @@ export default defineConfig(({ mode }) => {
     test: {
       globals: true,
       environment: "jsdom",
+      // e2e/ belongs to Playwright.
+      include: ["src/**/*.test.{ts,tsx}"],
       setupFiles: ["./src/test/setup.ts"],
       css: false,
       testTimeout: 15000,

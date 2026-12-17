@@ -1,13 +1,12 @@
 import { useEffect, useId, useMemo, useState } from 'react'
-import { format } from 'date-fns'
 import { Link } from 'react-router'
+import { clsx } from 'clsx'
 import { ArrowRight } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button-variants'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { day, money, percent } from '@/lib/format'
-import { cn } from '@/lib/utils'
+import { day, isoDate, money, percent } from '@/lib/format'
 import { check, DEFAULTS, type CalculatorInputs, type Method, type Valid } from './inputs'
 import { price } from './price'
 
@@ -24,7 +23,7 @@ export function LoanCalculator() {
   const checked = check(inputs)
   /** The last valid figures stay on screen while a field is being fixed. */
   const [value, setValue] = useState<Valid>(DEFAULT_VALUE)
-  const [today] = useState(() => format(new Date(), 'yyyy-MM-dd'))
+  const [today] = useState(() => isoDate())
   const [showSchedule, setShowSchedule] = useState(false)
   const quotes = useMemo(() => price(value, inputs.method, today), [value, inputs.method, today])
   const errors = checked.ok ? {} : checked.errors
@@ -74,7 +73,7 @@ export function LoanCalculator() {
             {METHODS.map((m) => (
               <label
                 key={m.value}
-                className={cn(
+                className={clsx(
                   'cursor-pointer rounded-md border p-3 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand',
                   inputs.method === m.value ? 'border-brand bg-brand/5' : 'hover:bg-muted',
                 )}
@@ -102,7 +101,7 @@ export function LoanCalculator() {
             This amount is too small for that many payments. Try a shorter term or a larger amount.
           </p>
         ) : (
-          <div className={cn('flex flex-col gap-5 transition-opacity', stale && 'opacity-50')}>
+          <div className={clsx('flex flex-col gap-5 transition-opacity', stale && 'opacity-50')}>
             <div>
               <p className="text-sm text-muted-foreground">Monthly payment</p>
               <p className="font-mono text-4xl font-semibold">{money(q.installmentAmount)}</p>
@@ -232,7 +231,7 @@ function Field({ label, value, onChange, error, prefix, suffix, slider, inputMod
           inputMode={inputMode}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
-          className={cn('font-mono', prefix && 'pl-7', suffix && 'pr-8')}
+          className={clsx('font-mono', prefix && 'pl-7', suffix && 'pr-8')}
         />
         {suffix && <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">{suffix}</span>}
       </div>

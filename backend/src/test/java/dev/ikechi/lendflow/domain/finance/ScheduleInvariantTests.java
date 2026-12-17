@@ -10,8 +10,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * Checks the schedule rules across a grid of inputs (a deterministic stand-in for the jqwik
- * property tests planned for v1.1).
+ * Checks the schedule rules across a fixed grid of awkward inputs. {@link FinanceProperties} tries
+ * random ones.
  */
 class ScheduleInvariantTests {
 

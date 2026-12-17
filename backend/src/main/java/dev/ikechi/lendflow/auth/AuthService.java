@@ -89,6 +89,13 @@ public class AuthService {
 		return startSession(user);
 	}
 
+	/** The account behind a valid token. 401 when it has been deleted since, e.g. by a demo reset. */
+	@Transactional(readOnly = true)
+	public User signedIn(long userId) {
+		return users.findById(userId)
+			.orElseThrow(() -> new ApiProblemException(HttpStatus.UNAUTHORIZED, "Not signed in", "User no longer exists."));
+	}
+
 	@Transactional(noRollbackFor = RefreshTokenService.InvalidRefreshTokenException.class)
 	public Session refresh(String refreshToken) {
 		RefreshTokenService.Rotation rotation = refreshTokens.rotate(refreshToken);

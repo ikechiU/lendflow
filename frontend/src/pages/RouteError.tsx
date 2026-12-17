@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useRouteError } from 'react-router'
 import { Logo } from '@/components/Logo'
-import { Button } from '@/components/ui/button'
 import { buttonVariants } from '@/components/ui/button-variants'
 import { isStaleBuildError, reloadForNewBuild } from '@/lib/staleBuild'
 
@@ -29,9 +28,9 @@ export function RouteError() {
         </p>
       </div>
       <div className="flex gap-3">
-        <Button variant="brand" onClick={() => location.reload()}>
+        <button type="button" className={buttonVariants({ variant: 'brand' })} onClick={() => location.reload()}>
           Reload
-        </Button>
+        </button>
         <Link to="/" className={buttonVariants({ variant: 'outline' })}>
           Go to the start
         </Link>

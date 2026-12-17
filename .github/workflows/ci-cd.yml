@@ -54,9 +54,48 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  e2e:
+    name: End-to-end tests and speed budgets
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      STACK: docker compose -f ../deploy/e2e/docker-compose.yml
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Start the app as it runs in production
+        run: $STACK up --build --wait
+      - name: Playwright (three-role demo, accessibility, desktop and mobile)
+        run: npm run e2e
+      - name: Landing page budget (Lighthouse)
+        run: npx --yes @lhci/cli@0.17.0 autorun
+      - name: API budget (k6)
+        run: docker run --rm --network lendflow-e2e_default -v "$PWD/../deploy/e2e:/k6:ro" grafana/k6:2.4.0 run --quiet /k6/api-smoke.js
+      - name: Server logs
+        if: failure()
+        run: $STACK logs --tail=200 backend gateway
+      - name: Upload reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-reports
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+            frontend/lighthouse-report
+
   images:
     name: Build and push images
-    needs: [backend, frontend]
+    needs: [backend, frontend, e2e]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

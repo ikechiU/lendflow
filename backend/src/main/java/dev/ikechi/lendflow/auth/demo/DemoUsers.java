@@ -66,6 +66,16 @@ public class DemoUsers implements ApplicationRunner {
 		log.info("Demo accounts ready: {}", ACCOUNTS.stream().map(a -> a.role().name()).toList());
 	}
 
+	/** The demo account for a role, recreated first if a demo reset has just wiped the table. */
+	@Transactional
+	public User user(Role role) {
+		String email = accountFor(role).email();
+		return users.findByEmail(email).orElseGet(() -> {
+			ensureAccounts();
+			return users.findByEmail(email).orElseThrow();
+		});
+	}
+
 	public static Account accountFor(Role role) {
 		return ACCOUNTS.stream().filter(a -> a.role() == role).findFirst().orElseThrow();
 	}

@@ -6,7 +6,6 @@ import dev.ikechi.lendflow.auth.AuthDtos.DemoLoginRequest;
 import dev.ikechi.lendflow.auth.AuthService;
 import dev.ikechi.lendflow.auth.DemoAccounts;
 import dev.ikechi.lendflow.user.User;
-import dev.ikechi.lendflow.user.UserRepository;
 import dev.ikechi.lendflow.web.ApiProblemException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -36,22 +35,18 @@ public class DemoLoginController {
 
 	private final AuthController authController;
 
-	private final UserRepository users;
-
 	private final DemoUsers demoUsers;
 
-	public DemoLoginController(AuthService auth, AuthController authController, UserRepository users,
-			DemoUsers demoUsers) {
+	public DemoLoginController(AuthService auth, AuthController authController, DemoUsers demoUsers) {
 		this.auth = auth;
 		this.authController = authController;
-		this.users = users;
 		this.demoUsers = demoUsers;
 	}
 
 	@PostMapping("/api/v1/auth/demo-login")
 	@Operation(summary = "Demo only: sign in as the demo Borrower, Loan Officer or Admin. No password.")
 	public ResponseEntity<AuthResponse> demoLogin(@Valid @RequestBody DemoLoginRequest request) {
-		return authController.respond(HttpStatus.OK, auth.loginAs(demoAccount(request)));
+		return authController.respond(HttpStatus.OK, auth.loginAs(demoUsers.user(request.role())));
 	}
 
 	@PostMapping("/api/v1/demo/switch")
@@ -59,22 +54,12 @@ public class DemoLoginController {
 			security = @SecurityRequirement(name = "bearer"))
 	public ResponseEntity<AuthResponse> switchRole(@Valid @RequestBody DemoLoginRequest request,
 			Authentication authentication) {
-		User current = users.findById(Long.parseLong(authentication.getName()))
-			.orElseThrow(() -> new ApiProblemException(HttpStatus.UNAUTHORIZED, "Not signed in", "User no longer exists."));
+		User current = auth.signedIn(Long.parseLong(authentication.getName()));
 		if (!DemoAccounts.isDemo(current)) {
 			throw new ApiProblemException(HttpStatus.FORBIDDEN, "Not a demo account",
 					"Only the demo accounts can switch role. Sign out to try the demo.");
 		}
-		return authController.respond(HttpStatus.OK, auth.loginAs(demoAccount(request)));
-	}
-
-	private User demoAccount(DemoLoginRequest request) {
-		String email = DemoUsers.accountFor(request.role()).email();
-		return users.findByEmail(email).orElseGet(() -> {
-			// A demo reset may have just wiped the table; recreate the accounts and carry on.
-			demoUsers.ensureAccounts();
-			return users.findByEmail(email).orElseThrow();
-		});
+		return authController.respond(HttpStatus.OK, auth.loginAs(demoUsers.user(request.role())));
 	}
 
 }

@@ -40,7 +40,7 @@ LendFlow covers the full life of a loan, from the borrower's application to the 
 | Database | PostgreSQL 16 |
 | Frontend | React, Vite, TypeScript, Tailwind CSS, shadcn/ui, TanStack Query, React Hook Form + Zod, Recharts |
 | Payments | Stripe Checkout and webhooks (test mode) |
-| Testing | JUnit 5, Testcontainers, Vitest |
+| Testing | JUnit, jqwik, ArchUnit, Testcontainers, Vitest, fast-check, Playwright with axe, Lighthouse CI, k6 |
 | Infrastructure | Docker, Nginx, Cloudflare, GitHub Actions, GitHub Container Registry, Hetzner Cloud |
 
 ---
@@ -174,7 +174,7 @@ Every push to `main` runs the GitHub Actions pipeline:
 - [x] Dark theme
 - [x] Collections view and early payoff quote
 - [x] Mock credit bureau
-- [ ] Playwright end-to-end tests, property-based tests, ArchUnit and CI performance budgets
+- [x] Playwright end-to-end tests, property-based tests, ArchUnit and CI performance budgets
 
 ---
 

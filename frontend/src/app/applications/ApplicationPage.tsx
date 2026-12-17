@@ -18,7 +18,8 @@ import { EMPLOYMENT_LABELS, METHOD_LABELS, STATUS_LABELS, TIMELINE_LABELS } from
 import { ScheduleTable } from '@/loans/ScheduleTable'
 import { StatusChip } from '@/loans/StatusChip'
 import { applications } from '@/loans/api'
-import { dateTime, installmentWord, money, percent } from '@/lib/format'
+import { installmentWord, money, percent } from '@/lib/format'
+import { dateTime } from '@/lib/timeText'
 import { useLoad } from '@/lib/useLoad'
 
 export function ApplicationPage() {
@@ -271,13 +272,13 @@ function DecisionPanel({ application: a, onChange }: { application: ApplicationD
       <h2 className="text-lg font-semibold">{a.status === 'PENDING_SECOND_APPROVAL' ? 'Second approval' : 'Decision'}</h2>
 
       {a.status === 'PENDING_SECOND_APPROVAL' && first && (
-        <p className="flex items-start gap-2 rounded-md bg-violet-50 px-3 py-2 text-sm text-violet-950">
+        <p className="flex items-start gap-2 rounded-md bg-violet-50 px-3 py-2 text-sm text-violet-950 dark:bg-violet-950 dark:text-violet-200">
           <Users className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           {first.approver.fullName} approved this first. A different approver whose limit covers {money(a.amount)} must sign off.
         </p>
       )}
       {actions.approveOutcome === 'PENDING_SECOND_APPROVAL' && (
-        <p className="flex items-start gap-2 rounded-md bg-violet-50 px-3 py-2 text-sm text-violet-950">
+        <p className="flex items-start gap-2 rounded-md bg-violet-50 px-3 py-2 text-sm text-violet-950 dark:bg-violet-950 dark:text-violet-200">
           <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           {money(a.amount)} is above your {money(user?.approvalLimit)} limit. Approving records the first approval; an admin gives the second.
         </p>
