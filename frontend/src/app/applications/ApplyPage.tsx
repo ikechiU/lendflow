@@ -487,6 +487,7 @@ function ReviewStep({ detail, product, onEdit }: { detail: ApplicationDetail; pr
       )}
       <p className="text-xs text-muted-foreground">
         Submitting sends your application to a loan officer. The rate and fee shown are locked in when you submit.
+        The officer may run a credit check; in this demo the bureau is a mock and nobody real is contacted.
       </p>
     </div>
   )

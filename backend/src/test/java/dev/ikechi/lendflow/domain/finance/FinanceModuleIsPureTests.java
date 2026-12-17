@@ -14,7 +14,8 @@ import org.junit.jupiter.api.Test;
 class FinanceModuleIsPureTests {
 
 	private static final List<Path> SOURCES = List.of(Path.of("src/main/java/dev/ikechi/lendflow/domain/finance"),
-			Path.of("src/main/java/dev/ikechi/lendflow/domain/application"));
+			Path.of("src/main/java/dev/ikechi/lendflow/domain/application"),
+			Path.of("src/main/java/dev/ikechi/lendflow/domain/credit"));
 
 	private static final List<String> FORBIDDEN = List.of("import org.springframework", "import jakarta.persistence",
 			"import org.hibernate", "import java.sql", "LocalDate.now(", "Instant.now(", "System.currentTimeMillis(",

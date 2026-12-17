@@ -36,8 +36,8 @@ const START: Record<string, { title: string; text: string; to: string; cta: stri
 
 const NEXT_UP: Record<string, string[]> = {
   BORROWER: ['A dark theme'],
-  LOAN_OFFICER: ['A mock credit bureau check on applications', 'A dark theme'],
-  ADMIN: ['A mock credit bureau check on applications', 'A dark theme'],
+  LOAN_OFFICER: ['A dark theme'],
+  ADMIN: ['A dark theme'],
 }
 
 export function HomePage() {

@@ -5,6 +5,7 @@ import java.time.Clock;
 
 import dev.ikechi.lendflow.application.ApplicationDtos.DraftRequest;
 import dev.ikechi.lendflow.application.ApplicationService;
+import dev.ikechi.lendflow.application.CreditCheckService;
 import dev.ikechi.lendflow.auth.DemoAccounts;
 import dev.ikechi.lendflow.application.EmploymentStatus;
 import dev.ikechi.lendflow.application.LoanApplicationRepository;
@@ -76,10 +77,12 @@ public class DemoData implements ApplicationRunner {
 
 	private final BusinessClock businessClock;
 
+	private final CreditCheckService creditChecks;
+
 	public DemoData(ProductService productService, LoanProductRepository products, ApplicationService applications,
 			LoanApplicationRepository applicationRows, UserRepository users, Clock clock, LoanService loans,
 			LoanRepository loanRows, TimeMachine timeMachine, ServicingService servicing,
-			BusinessClock businessClock) {
+			BusinessClock businessClock, CreditCheckService creditChecks) {
 		this.productService = productService;
 		this.products = products;
 		this.applications = applications;
@@ -91,6 +94,7 @@ public class DemoData implements ApplicationRunner {
 		this.timeMachine = timeMachine;
 		this.servicing = servicing;
 		this.businessClock = businessClock;
+		this.creditChecks = creditChecks;
 	}
 
 	@Override
@@ -173,12 +177,14 @@ public class DemoData implements ApplicationRunner {
 		// Already approved once by the officer; waiting for the admin's second approval.
 		long pending = submitted(borrower("casey.martin@example.com", "Casey Martin"), personal, "18000.00", 48,
 				"Wedding and moving costs", "8300.00", "600.00", "2100.00");
+		creditChecks.run(officer, pending);
 		applications.approve(officer, pending, "Income and employment verified. Above my limit.");
 
 		// History: declined.
 		long declined = submitted(borrower("sydney.clarke@example.com", "Sydney Clarke"), personal, "15000.00", 24,
 				"Holiday", "3200.00", "700.00", "1300.00");
-		applications.decline(officer, declined, "DTI well above policy at this amount.");
+		creditChecks.run(officer, declined);
+		applications.decline(officer, declined, "DTI well above policy, and an account in collection.");
 	}
 
 	private void at(int daysFromToday) {

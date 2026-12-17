@@ -17,6 +17,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -37,8 +38,11 @@ public class ApplicationController {
 
 	private final ApplicationService service;
 
-	public ApplicationController(ApplicationService service) {
+	private final CreditCheckService creditChecks;
+
+	public ApplicationController(ApplicationService service, CreditCheckService creditChecks) {
 		this.service = service;
+		this.creditChecks = creditChecks;
 	}
 
 	private static long userId(Authentication authentication) {
@@ -96,6 +100,15 @@ public class ApplicationController {
 	@Operation(summary = "Withdraw a draft or an undecided application (borrower, owner)")
 	public ApplicationDetail withdraw(@PathVariable long id, Authentication authentication) {
 		return service.withdraw(userId(authentication), id);
+	}
+
+	@PostMapping("/{id}/credit-check")
+	@PreAuthorize("hasAnyRole('LOAN_OFFICER', 'ADMIN')")
+	@Operation(summary = "Fetch a credit report from the mock bureau (officer, admin). 201 with a new report; "
+			+ "200 when the last one is still valid, for 30 days")
+	public ResponseEntity<ApplicationDetail> creditCheck(@PathVariable long id, Authentication authentication) {
+		CreditCheckService.Result result = creditChecks.run(userId(authentication), id);
+		return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK).body(result.application());
 	}
 
 	@PostMapping("/{id}/approve")

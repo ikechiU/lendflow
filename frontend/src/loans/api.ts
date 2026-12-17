@@ -42,6 +42,8 @@ export const applications = {
     unwrap<ApplicationDetail>(api.PUT('/api/v1/applications/{id}', { ...path(id), body })),
   submit: (id: number) => unwrap<ApplicationDetail>(api.POST('/api/v1/applications/{id}/submit', path(id))),
   withdraw: (id: number) => unwrap<ApplicationDetail>(api.POST('/api/v1/applications/{id}/withdraw', path(id))),
+  /** Officers and admins. Returns the stored report instead while it is still valid. */
+  creditCheck: (id: number) => unwrap<ApplicationDetail>(api.POST('/api/v1/applications/{id}/credit-check', path(id))),
   approve: (id: number, note: string) =>
     unwrap<ApplicationDetail>(api.POST('/api/v1/applications/{id}/approve', { ...path(id), body: { note: note || undefined } })),
   decline: (id: number, note: string) =>

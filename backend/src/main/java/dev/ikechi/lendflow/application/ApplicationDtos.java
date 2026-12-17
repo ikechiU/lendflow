@@ -2,9 +2,12 @@ package dev.ikechi.lendflow.application;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 
 import dev.ikechi.lendflow.domain.application.ApplicationStatus;
+import dev.ikechi.lendflow.domain.credit.CreditReport;
+import dev.ikechi.lendflow.domain.credit.Tradeline;
 import dev.ikechi.lendflow.domain.finance.DebtToIncome;
 import dev.ikechi.lendflow.domain.finance.Frequency;
 import dev.ikechi.lendflow.domain.finance.InterestMethod;
@@ -64,6 +67,29 @@ public final class ApplicationDtos {
 			BigDecimal greenMaxPercent, BigDecimal amberMaxPercent) {
 	}
 
+	/**
+	 * A credit report, for officers and admins only. {@code monthlyDebt} is what open accounts cost a
+	 * month, without mortgages; {@code undeclaredDebt} is how much of it the borrower left out.
+	 */
+	public record CreditCheck(
+			String provider,
+			String reference,
+			@Schema(description = "300 to 850; null when the bureau has no file to score") Integer score,
+			CreditReport.Band band,
+			int inquiries,
+			BigDecimal monthlyDebt,
+			BigDecimal undeclaredDebt,
+			@Schema(description = "Card balances over card limits; null without an open card")
+			BigDecimal cardUtilizationPercent,
+			int latePayments,
+			int inCollection,
+			@Schema(description = "Debt-to-income using the higher of declared and reported debt") Dti reportedDti,
+			List<Tradeline> tradelines,
+			String requestedBy,
+			LocalDate pulledOn,
+			@Schema(description = "The last day the report can be relied on") LocalDate validUntil) {
+	}
+
 	public record Approval(int level, ApplicationApproval.Decision decision, Person approver, String note,
 			Instant createdAt) {
 	}
@@ -77,7 +103,8 @@ public final class ApplicationDtos {
 	 * {@code blockedReason} explains why an officer or admin cannot decide, if they cannot.
 	 */
 	public record Actions(boolean canEdit, boolean canSubmit, boolean canWithdraw, boolean canApprove,
-			boolean canDecline, ApplicationStatus approveOutcome, String blockedReason, boolean canDisburse) {
+			boolean canDecline, ApplicationStatus approveOutcome, String blockedReason, boolean canDisburse,
+			@Schema(description = "No credit report yet, or the last one is too old") boolean canCheckCredit) {
 	}
 
 	public record ApplicationDetail(
@@ -95,6 +122,7 @@ public final class ApplicationDtos {
 			@Schema(description = "Schedule and disclosure, priced as if disbursed today; null until amount and term are set")
 			SchedulePreviewResponse quote,
 			@Schema(description = "Null until the quote and the income and debt figures are set") Dti dti,
+			@Schema(description = "The latest credit report; always null for borrowers") CreditCheck creditCheck,
 			@Schema(description = "Fields still needed before a draft can be submitted") List<String> missingFields,
 			List<Approval> approvals,
 			List<TimelineEntry> timeline,

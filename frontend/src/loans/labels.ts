@@ -1,4 +1,4 @@
-import type { ApplicationStatus, EmploymentStatus } from '@/api/types'
+import type { ApplicationStatus, CreditBand, EmploymentStatus, Tradeline } from '@/api/types'
 
 export const STATUS_LABELS: Record<ApplicationStatus, string> = {
   DRAFT: 'Draft',
@@ -21,12 +21,29 @@ export const EMPLOYMENT_LABELS: Record<EmploymentStatus, string> = {
 export const TIMELINE_LABELS: Record<string, string> = {
   CREATED: 'Draft started',
   SUBMITTED: 'Submitted',
+  CREDIT_CHECK: 'Credit check',
   APPROVED: 'Approved',
   FIRST_APPROVAL: 'First approval',
   SECOND_APPROVAL: 'Second approval',
   DECLINED: 'Declined',
   WITHDRAWN: 'Withdrawn',
   DISBURSED: 'Disbursed',
+}
+
+export const CREDIT_BAND_LABELS: Record<CreditBand, string> = {
+  EXCELLENT: 'Excellent',
+  GOOD: 'Good',
+  FAIR: 'Fair',
+  POOR: 'Poor',
+  UNSCORED: 'No score',
+}
+
+export const TRADELINE_KIND_LABELS: Record<Tradeline['kind'], string> = {
+  CREDIT_CARD: 'Credit card',
+  AUTO: 'Auto loan',
+  STUDENT: 'Student loan',
+  PERSONAL: 'Personal loan',
+  MORTGAGE: 'Mortgage',
 }
 
 export const METHOD_LABELS = { FLAT: 'Flat rate', REDUCING_BALANCE: 'Reducing balance' } as const

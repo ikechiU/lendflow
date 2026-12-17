@@ -15,13 +15,14 @@ LendFlow covers the full life of a loan, from the borrower's application to the 
 | Role | What they can do |
 |---|---|
 | **Borrower** | Price a loan without logging in, apply in four steps, see the repayment schedule and APR before submitting, pay installments by card |
-| **Loan officer** | Review applications with a debt-to-income breakdown, approve or decline, record repayments |
+| **Loan officer** | Review applications with a debt-to-income breakdown and a credit check, approve or decline, record repayments |
 | **Admin** | Give second approval on large loans, manage loan products, watch the loan book, PAR and collections on a dashboard |
 
 ### Highlights
 
 - **Correct money math.** Flat and reducing-balance (amortized) schedules, origination fees and an actuarially solved APR. All calculations use `BigDecimal` in a pure domain module and are covered by golden-vector tests.
 - **Maker-checker approvals.** Loans above an officer's approval limit need a second approver with a higher limit. This is enforced in the service layer and backed by a database constraint.
+- **Credit checks.** An officer can pull a score and the borrower's existing accounts, and see any debts left out of the application. The bureau is a mock with made-up data behind a `CreditBureauClient` interface, where an Equifax or TransUnion style provider would plug in.
 - **Stripe repayments.** Borrowers pay on Stripe Checkout. A signature-verified, idempotent webhook records each payment, so a replayed event can never post twice.
 - **Time machine.** In the demo, an admin can fast-forward the business date by 1, 7, 30 or 90 days. Servicing runs for the new date straight away, so installments go overdue and late fees apply. Returning to today resets the demo.
 - **Portfolio at risk.** PAR1, PAR30 and PAR90, disbursed-versus-collected trends, aging buckets and the top overdue loans.
@@ -170,7 +171,7 @@ Every push to `main` runs the GitHub Actions pipeline:
 - [ ] Client-side calculator engine sharing the backend's golden vectors
 - [ ] Dark theme
 - [x] Collections view and early payoff quote
-- [ ] Mock credit bureau
+- [x] Mock credit bureau
 - [ ] Playwright end-to-end tests, property-based tests, ArchUnit and CI performance budgets
 
 ---

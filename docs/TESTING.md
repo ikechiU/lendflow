@@ -122,6 +122,23 @@ Switch to **Admin** (Morgan, $100,000 limit):
 
 5. In the **Second approval** tab, approve **Casey Martin** and **Avery Nguyen**. **Expect:** *Approved*.
 
+#### Credit check
+
+The bureau is a mock: nobody real is contacted and every figure is made up. The same person always gets the same accounts. Start from freshly reset data, before the decisions above. As **Loan Officer**, open each application and click **Run credit check**:
+
+| Borrower | Score | What to look for |
+|---|---|---|
+| Riley Thompson | 838, Excellent | Long clean history. The mortgage is marked "counted as housing" and left out of monthly debt |
+| Jordan Avery | 753, Excellent | Reported debts match the $350 declared |
+| Avery Nguyen | 784, Excellent | A warning: lenders report $730 a month, $310 more than declared. Debt-to-income is 39.4%, not 35.5% |
+| Drew Patel | 597, Fair | Cards at 92% of their limits and one late payment |
+| Casey Martin | 789, Excellent | Already checked by Sam before the first approval |
+| Sydney Clarke (Declined) | 340, Poor | Already checked: five late payments and an account in collection |
+
+1. Run a check. **Expect:** the button disappears, because a report is reused for 30 days, and *Credit check* is added to the timeline. The status doesn't change: a check never approves or declines anything.
+2. Switch to **Borrower** and open Jordan's application. **Expect:** *Credit check* in the timeline, but no score or accounts.
+3. Scores can drift by a few points after large time machine jumps, as the accounts get older.
+
 ### 3.5 Disbursement and the loan page
 
 As **Officer** or **Admin**:
@@ -267,6 +284,7 @@ Run one backend class: `./gradlew test --tests '*PayoffTests'`. Run one frontend
 |---|---|
 | Money math (pure) | `GoldenVectorTests`, `ScheduleInvariantTests`, `AprCalculatorTests`, `DueDateTests`, `LoanTermsTests`, `PaymentAllocatorTests`, `DelinquencyTests`, `DebtToIncomeTests`, `domain/finance/PayoffTests`, `FinanceModuleIsPureTests` |
 | Applications | `ApplicationFlowTests`, `ApplicationStatusTests`, `MakerCheckerTests` |
+| Credit checks | `CreditCheckTests`, `MockCreditBureauTests`, `CreditReportTests` |
 | Loans and payments | `LoanFlowTests`, `PaymentTests`, `payment/PayoffTests` |
 | Servicing | `ServicingTests` |
 | Collections | `CollectionsTests` |

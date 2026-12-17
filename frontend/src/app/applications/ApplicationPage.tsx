@@ -11,6 +11,7 @@ import { buttonVariants } from '@/components/ui/button-variants'
 import { Card } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { CreditCheckCard } from '@/loans/CreditCheckCard'
 import { Disclosure } from '@/loans/Disclosure'
 import { DtiGauge } from '@/loans/DtiGauge'
 import { EMPLOYMENT_LABELS, METHOD_LABELS, STATUS_LABELS, TIMELINE_LABELS } from '@/loans/labels'
@@ -78,6 +79,7 @@ export function ApplicationPage() {
               <DtiGauge dti={a.dti} />
             </Card>
           )}
+          {staff && <CreditCheckCard application={a} onChange={load.set} />}
           <Card className="space-y-3 p-5">
             <h2 className="text-lg font-semibold">Borrower</h2>
             <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">

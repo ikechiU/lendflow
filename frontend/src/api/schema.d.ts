@@ -504,6 +504,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/applications/{id}/credit-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Fetch a credit report from the mock bureau (officer, admin). 201 with a new report; 200 when the last one is still valid, for 30 days */
+        post: operations["creditCheck"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/applications/{id}/approve": {
         parameters: {
             query?: never;
@@ -870,6 +887,8 @@ export interface components {
             approveOutcome?: "DRAFT" | "SUBMITTED" | "PENDING_SECOND_APPROVAL" | "APPROVED" | "DECLINED" | "WITHDRAWN" | "DISBURSED";
             blockedReason?: string;
             canDisburse?: boolean;
+            /** @description No credit report yet, or the last one is too old */
+            canCheckCredit?: boolean;
         };
         ApplicationDetail: {
             /** Format: int64 */
@@ -891,6 +910,8 @@ export interface components {
             quote?: components["schemas"]["SchedulePreviewResponse"];
             /** @description Null until the quote and the income and debt figures are set */
             dti?: components["schemas"]["Dti"];
+            /** @description The latest credit report; always null for borrowers */
+            creditCheck?: components["schemas"]["CreditCheck"];
             /** @description Fields still needed before a draft can be submitted */
             missingFields?: string[];
             approvals?: components["schemas"]["Approval"][];
@@ -921,6 +942,38 @@ export interface components {
             note?: string;
             /** Format: date-time */
             createdAt?: string;
+        };
+        CreditCheck: {
+            provider?: string;
+            reference?: string;
+            /**
+             * Format: int32
+             * @description 300 to 850; null when the bureau has no file to score
+             */
+            score?: number;
+            /** @enum {string} */
+            band?: "EXCELLENT" | "GOOD" | "FAIR" | "POOR" | "UNSCORED";
+            /** Format: int32 */
+            inquiries?: number;
+            monthlyDebt?: number;
+            undeclaredDebt?: number;
+            /** @description Card balances over card limits; null without an open card */
+            cardUtilizationPercent?: number;
+            /** Format: int32 */
+            latePayments?: number;
+            /** Format: int32 */
+            inCollection?: number;
+            /** @description Debt-to-income using the higher of declared and reported debt */
+            reportedDti?: components["schemas"]["Dti"];
+            tradelines?: components["schemas"]["Tradeline"][];
+            requestedBy?: string;
+            /** Format: date */
+            pulledOn?: string;
+            /**
+             * Format: date
+             * @description The last day the report can be relied on
+             */
+            validUntil?: string;
         };
         Dti: {
             monthlyIncome?: number;
@@ -994,6 +1047,20 @@ export interface components {
             note?: string;
             /** Format: date-time */
             createdAt?: string;
+        };
+        Tradeline: {
+            /** @enum {string} */
+            kind?: "CREDIT_CARD" | "AUTO" | "STUDENT" | "PERSONAL" | "MORTGAGE";
+            /** @enum {string} */
+            status?: "OPEN" | "CLOSED" | "IN_COLLECTION";
+            lender?: string;
+            /** Format: date */
+            openedOn?: string;
+            limit?: number;
+            balance?: number;
+            monthlyPayment?: number;
+            /** Format: int32 */
+            latePayments?: number;
         };
         RunView: {
             /** Format: int64 */
@@ -2442,6 +2509,28 @@ export interface operations {
                 "application/json": components["schemas"]["DeclineRequest"];
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApplicationDetail"];
+                };
+            };
+        };
+    };
+    creditCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {

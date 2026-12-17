@@ -17,6 +17,7 @@ import dev.ikechi.lendflow.application.ApplicationDtos.Actions;
 import dev.ikechi.lendflow.application.ApplicationDtos.ApplicationDetail;
 import dev.ikechi.lendflow.application.ApplicationDtos.ApplicationSummary;
 import dev.ikechi.lendflow.application.ApplicationDtos.Approval;
+import dev.ikechi.lendflow.application.ApplicationDtos.CreditCheck;
 import dev.ikechi.lendflow.application.ApplicationDtos.DraftRequest;
 import dev.ikechi.lendflow.application.ApplicationDtos.Dti;
 import dev.ikechi.lendflow.application.ApplicationDtos.PageResponse;
@@ -26,10 +27,12 @@ import dev.ikechi.lendflow.application.ApplicationDtos.StatusCount;
 import dev.ikechi.lendflow.application.ApplicationDtos.TimelineEntry;
 import dev.ikechi.lendflow.audit.AuditEvent;
 import dev.ikechi.lendflow.audit.AuditLog;
+import dev.ikechi.lendflow.bureau.CreditReports;
 import dev.ikechi.lendflow.config.AppProperties;
 import dev.ikechi.lendflow.domain.application.ApplicationStatus;
 import dev.ikechi.lendflow.domain.application.MakerChecker;
 import dev.ikechi.lendflow.domain.application.MakerCheckerViolation;
+import dev.ikechi.lendflow.domain.credit.CreditReport;
 import dev.ikechi.lendflow.domain.finance.BusinessClock;
 import dev.ikechi.lendflow.domain.finance.DebtToIncome;
 import dev.ikechi.lendflow.domain.finance.FeeType;
@@ -88,9 +91,11 @@ public class ApplicationService {
 
 	private final LoanRepository loanIds;
 
+	private final CreditReports creditReports;
+
 	public ApplicationService(LoanApplicationRepository applications, ApplicationApprovalRepository approvals,
 			LoanProductRepository products, UserRepository users, AuditLog audit, BusinessClock businessClock,
-			Clock clock, AppProperties properties, LoanRepository loanIds) {
+			Clock clock, AppProperties properties, LoanRepository loanIds, CreditReports creditReports) {
 		this.applications = applications;
 		this.approvals = approvals;
 		this.products = products;
@@ -100,6 +105,7 @@ public class ApplicationService {
 		this.clock = clock;
 		this.properties = properties;
 		this.loanIds = loanIds;
+		this.creditReports = creditReports;
 	}
 
 	// ---- borrower ---------------------------------------------------------------------------------
@@ -309,7 +315,11 @@ public class ApplicationService {
 	}
 
 	private DebtToIncome dti(LoanApplication a, LoanQuote quote) {
-		return DebtToIncome.of(a.getMonthlyIncome(), a.getMonthlyDebtPayments(), a.getHousingPayment(),
+		return dti(a, quote, a.getMonthlyDebtPayments());
+	}
+
+	private DebtToIncome dti(LoanApplication a, LoanQuote quote, BigDecimal monthlyDebt) {
+		return DebtToIncome.of(a.getMonthlyIncome(), monthlyDebt, a.getHousingPayment(),
 				quote.schedule().installmentAmount(), a.pricedFrequency(), properties.finance().dtiThresholds());
 	}
 
@@ -386,6 +396,9 @@ public class ApplicationService {
 	private ApplicationDetail detail(LoanApplication a, User viewer) {
 		SchedulePreviewResponse quote = null;
 		Dti dti = null;
+		CreditReports.Stored stored = (isStaff(viewer) && a.getId() != null)
+				? creditReports.latest(a.getId()).orElse(null) : null;
+		CreditCheck creditCheck = null;
 		if (a.getAmount() != null && a.getTermCount() != null) {
 			try {
 				LoanTerms terms = terms(a);
@@ -394,6 +407,9 @@ public class ApplicationService {
 				if (a.getMonthlyIncome() != null && a.getMonthlyIncome().signum() > 0
 						&& a.getMonthlyDebtPayments() != null && a.getHousingPayment() != null) {
 					dti = toDto(dti(a, priced));
+					if (stored != null) {
+						creditCheck = creditCheck(a, priced, stored);
+					}
 				}
 			}
 			catch (IllegalArgumentException ex) {
@@ -406,27 +422,39 @@ public class ApplicationService {
 		User b = a.getBorrower();
 		return new ApplicationDetail(a.getId(), a.getStatus(), new Person(b.getId(), b.getFullName(), b.getEmail()),
 				productSummary(a), a.getAmount(), a.getTermCount(), a.getPurpose(), a.getEmploymentStatus(),
-				a.getMonthlyIncome(), a.getMonthlyDebtPayments(), a.getHousingPayment(), quote, dti, missing,
+				a.getMonthlyIncome(), a.getMonthlyDebtPayments(), a.getHousingPayment(), quote, dti, creditCheck, missing,
 				decisions.stream()
 					.map(d -> new Approval(d.getLevel(), d.getDecision(),
 							new Person(d.getApprover().getId(), d.getApprover().getFullName(), d.getApprover().getEmail()),
 							d.getNote(), d.getCreatedAt()))
 					.toList(),
-				timeline(a), actions(a, viewer, decisions, missing),
+				timeline(a), actions(a, viewer, decisions, missing, stored),
 				(a.getStatus() == ApplicationStatus.DISBURSED) ? loanIds.findIdByApplicationId(a.getId()).orElse(null)
 						: null,
 				a.getSubmittedAt(), a.getDecidedAt(),
 				a.getCreatedAt(), a.getUpdatedAt(), a.getVersion());
 	}
 
-	private Actions actions(LoanApplication a, User viewer, List<ApplicationApproval> decisions, List<String> missing) {
+	private CreditCheck creditCheck(LoanApplication a, LoanQuote quote, CreditReports.Stored stored) {
+		CreditReport r = stored.report();
+		BigDecimal declared = a.getMonthlyDebtPayments();
+		BigDecimal used = r.cardUtilization();
+		return new CreditCheck(r.provider(), r.reference(), r.score(), r.band(), r.inquiries(), r.monthlyDebt(),
+				r.undeclaredDebt(declared), (used == null) ? null : Percent.of(used).setScale(2, RoundingMode.HALF_UP),
+				r.latePayments(), r.inCollection(), toDto(dti(a, quote, declared.max(r.monthlyDebt()))),
+				r.tradelines(), stored.requestedBy(), stored.pulledOn(),
+				stored.pulledOn().plusDays(CreditReports.VALID_DAYS));
+	}
+
+	private Actions actions(LoanApplication a, User viewer, List<ApplicationApproval> decisions, List<String> missing,
+			CreditReports.Stored report) {
 		boolean owner = a.getBorrower().getId().equals(viewer.getId());
 		boolean draft = a.isDraft();
 		boolean canWithdraw = owner && a.getStatus().canMoveTo(ApplicationStatus.WITHDRAWN);
 		if (!isStaff(viewer) || !a.getStatus().awaitsDecision()) {
 			boolean canDisburse = isStaff(viewer) && a.getStatus() == ApplicationStatus.APPROVED;
 			return new Actions(owner && draft, owner && draft && missing.isEmpty(), canWithdraw, false, false, null,
-					null, canDisburse);
+					null, canDisburse, false);
 		}
 		MakerChecker.Case c = caseWithApprovals(a, decisions);
 		ApplicationStatus outcome = null;
@@ -439,7 +467,9 @@ public class ApplicationService {
 			blocked = ex.getMessage();
 			canDecline = ex.reason() == MakerCheckerViolation.Reason.LIMIT_TOO_LOW;
 		}
-		return new Actions(false, false, canWithdraw, outcome != null, canDecline, outcome, blocked, false);
+		boolean canCheckCredit = report == null || !report.currentOn(businessClock.today());
+		return new Actions(false, false, canWithdraw, outcome != null, canDecline, outcome, blocked, false,
+				canCheckCredit);
 	}
 
 	private List<TimelineEntry> timeline(LoanApplication a) {

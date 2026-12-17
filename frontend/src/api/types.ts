@@ -38,6 +38,9 @@ export type Quote = DeepRequired<Schemas['SchedulePreviewResponse']>
 export type Installment = Quote['installments'][number]
 export type Dti = DeepRequired<Schemas['Dti']>
 export type DtiBand = Dti['band']
+export type CreditCheck = Nullable<DeepRequired<Schemas['CreditCheck']>, 'score' | 'cardUtilizationPercent' | 'requestedBy'>
+export type CreditBand = CreditCheck['band']
+export type Tradeline = CreditCheck['tradelines'][number]
 
 export type ApplicationStatus = DeepRequired<Schemas['ApplicationDetail']>['status']
 export type EmploymentStatus = DeepRequired<Schemas['ApplicationDetail']>['employmentStatus']
@@ -63,8 +66,8 @@ export type ApplicationDetail = Omit<
     | 'decidedAt'
     | 'loanId'
   >,
-  'actions' | 'approvals' | 'timeline'
-> & { actions: Actions; approvals: Approval[]; timeline: TimelineEntry[] }
+  'actions' | 'approvals' | 'timeline' | 'creditCheck'
+> & { actions: Actions; creditCheck: CreditCheck | null; approvals: Approval[]; timeline: TimelineEntry[] }
 
 export type ApplicationSummary = Nullable<
   DeepRequired<Schemas['ApplicationSummary']>,
