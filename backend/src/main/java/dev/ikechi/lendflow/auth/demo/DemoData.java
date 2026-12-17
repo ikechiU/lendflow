@@ -35,12 +35,13 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 /**
- * The demo's starting state: products, an application queue and a small loan book with a history,
- * so every role has something to do on first click. Runs after {@link DemoUsers} at startup when
- * there are no applications yet, and again after every demo reset.
+ * The demo's starting state: products, a year of lending, and an application queue, so every role has
+ * something to do on first click. Runs after {@link DemoUsers} at startup when there are no
+ * applications yet, and again after every demo reset.
  *
- * <p>Everything goes through the real services, so snapshots, approvals, schedules and the audit
- * trail are exactly what the app would produce. Loans that should have a past are created by moving
+ * <p>The year of lending is a {@link LoanBook}, written straight to the tables. The borrowers people
+ * are sent to by name go through the real services, so their snapshots, approvals, schedules and
+ * audit trail are exactly what the app would produce. Loans that should have a past are created by moving
  * the time machine back first: Taylor's auto loan is a month behind, Quinn's weekly loan has missed
  * two payments after making one, and Jordan (the demo borrower) is up to date. Servicing then runs for
  * today, so the overdue flags and late fees are in place before anyone signs in.
@@ -79,10 +80,13 @@ public class DemoData implements ApplicationRunner {
 
 	private final CreditCheckService creditChecks;
 
+	private final LoanBookWriter book;
+
 	public DemoData(ProductService productService, LoanProductRepository products, ApplicationService applications,
 			LoanApplicationRepository applicationRows, UserRepository users, Clock clock, LoanService loans,
 			LoanRepository loanRows, TimeMachine timeMachine, ServicingService servicing,
-			BusinessClock businessClock, CreditCheckService creditChecks) {
+			BusinessClock businessClock, CreditCheckService creditChecks, LoanBookWriter book) {
+		this.book = book;
 		this.productService = productService;
 		this.products = products;
 		this.applications = applications;
@@ -110,8 +114,9 @@ public class DemoData implements ApplicationRunner {
 	/** Seeds everything into an empty database. Leaves the time machine at today (offset 0). */
 	public void seed() {
 		seedProducts();
+		book.write(new LoanBook.Staff(userId(DemoAccounts.OFFICER), userId(DemoAccounts.ADMIN)));
 		try {
-			seedLoanBook();
+			seedStory();
 		}
 		finally {
 			timeMachine.setOffsetDays(0);
@@ -122,7 +127,7 @@ public class DemoData implements ApplicationRunner {
 	}
 
 	/** Three loans with different histories, each created on its own past business date. */
-	void seedLoanBook() {
+	void seedStory() {
 		long officer = userId(DemoAccounts.OFFICER);
 		long admin = userId(DemoAccounts.ADMIN);
 

@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 import type { ApplicationStatus, ApplicationSummary, StatusCount } from '@/api/types'
 import { useSession } from '@/auth/useSession'
 import { EmptyState, LoadError, LoadingBlock } from '@/components/PageState'
+import { SearchBox } from '@/components/SearchBox'
 import { buttonVariants } from '@/components/ui/button-variants'
 import { DtiBadge } from '@/loans/DtiGauge'
 import { StatusChip } from '@/loans/StatusChip'
@@ -30,10 +31,11 @@ export function ApplicationsPage() {
   const staff = user?.role !== 'BORROWER'
   const [params, setParams] = useSearchParams()
   const tab = STAFF_TABS.find((t) => t.key === params.get('tab')) ?? STAFF_TABS[0]
+  const q = staff ? (params.get('q') ?? '') : ''
   const page = Math.max(0, Number(params.get('page') ?? 0) || 0)
   const statuses = staff ? tab.statuses : []
 
-  const list = useLoad(() => applications.list(statuses, page, PAGE_SIZE), `${user?.id}:${tab.key}:${page}`)
+  const list = useLoad(() => applications.list(statuses, q, page, PAGE_SIZE), `${user?.id}:${tab.key}:${q}:${page}`)
   const counts = useLoad<StatusCount[]>(() => (staff ? applications.counts() : Promise.resolve([])), `${user?.id}:${staff}`)
 
   const countFor = (t: Tab) => {
@@ -41,6 +43,13 @@ export function ApplicationsPage() {
     const relevant = counts.data.filter((c) => t.statuses.length === 0 || t.statuses.includes(c.status))
     return relevant.reduce((sum, c) => sum + c.count, 0)
   }
+
+  /** A page of a tab, keeping the search. */
+  const query = (toPage: number, key = tab.key, name = q): Record<string, string> => ({
+    tab: key,
+    ...(name && { q: name }),
+    ...(toPage > 0 && { page: String(toPage) }),
+  })
 
   return (
     <div className="space-y-6">
@@ -69,7 +78,7 @@ export function ApplicationsPage() {
               return (
                 <li key={t.key}>
                   <Link
-                    to={`?tab=${t.key}`}
+                    to={`?${new URLSearchParams(query(0, t.key))}`}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
                       '-mb-px flex items-center gap-2 border-b-2 px-3 py-2 text-sm whitespace-nowrap',
@@ -86,13 +95,17 @@ export function ApplicationsPage() {
         </nav>
       )}
 
+      {staff && (
+        <SearchBox label="Find a borrower" value={q} onSearch={(name) => setParams(query(0, tab.key, name), { replace: true })} />
+      )}
+
       {list.error ? (
         <LoadError error={list.error} onRetry={list.reload} />
       ) : !list.data ? (
         <LoadingBlock rows={4} label="Loading applications" />
       ) : list.data.items.length === 0 ? (
         staff ? (
-          <EmptyState title="Nothing here">No applications with this status right now.</EmptyState>
+          <EmptyState title="Nothing here">{q ? `No borrower here matches “${q}”. Try the All tab.` : 'No applications with this status right now.'}</EmptyState>
         ) : (
           <EmptyState
             title="No applications yet"
@@ -114,10 +127,10 @@ export function ApplicationsPage() {
                 Page {page + 1} of {list.data.totalPages} · {list.data.totalItems} applications
               </span>
               <span className="flex gap-2">
-                <PageLink disabled={page === 0} onClick={() => setParams({ tab: tab.key, page: String(page - 1) })}>
+                <PageLink disabled={page === 0} onClick={() => setParams(query(page - 1))}>
                   Previous
                 </PageLink>
-                <PageLink disabled={page + 1 >= list.data.totalPages} onClick={() => setParams({ tab: tab.key, page: String(page + 1) })}>
+                <PageLink disabled={page + 1 >= list.data.totalPages} onClick={() => setParams(query(page + 1))}>
                   Next
                 </PageLink>
               </span>

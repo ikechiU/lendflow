@@ -50,13 +50,13 @@ public class ApplicationController {
 	}
 
 	@GetMapping
-	@Operation(summary = "Applications: a borrower's own, or the queue for officers and admins (no drafts)")
+	@Operation(summary = "Applications: a borrower's own, or the queue for officers and admins (no drafts). q matches the borrower's name")
 	public PageResponse<ApplicationSummary> list(@RequestParam(required = false) List<ApplicationStatus> status,
-			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size,
-			Authentication authentication) {
+			@RequestParam(defaultValue = "") String q, @RequestParam(defaultValue = "0") int page,
+			@RequestParam(defaultValue = "20") int size, Authentication authentication) {
 		Set<ApplicationStatus> statuses = (status == null || status.isEmpty())
 				? EnumSet.noneOf(ApplicationStatus.class) : EnumSet.copyOf(status);
-		return service.list(userId(authentication), statuses, page, size);
+		return service.list(userId(authentication), statuses, q, page, size);
 	}
 
 	@GetMapping("/counts")

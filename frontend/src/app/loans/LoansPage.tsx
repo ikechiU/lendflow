@@ -2,6 +2,7 @@ import { Link, useSearchParams } from 'react-router'
 import type { LoanStatus, LoanSummary } from '@/api/types'
 import { useSession } from '@/auth/useSession'
 import { EmptyState, LoadError, LoadingBlock } from '@/components/PageState'
+import { SearchBox } from '@/components/SearchBox'
 import { buttonVariants } from '@/components/ui/button-variants'
 import { LoanStatusChip } from '@/loans/StatusChip'
 import { loans } from '@/loans/api'
@@ -28,8 +29,16 @@ export function LoansPage() {
   const staff = user?.role !== 'BORROWER'
   const [params, setParams] = useSearchParams()
   const tab = staff ? (TABS.find((t) => t.key === params.get('tab')) ?? TABS[0]) : TABS[4]
+  const q = staff ? (params.get('q') ?? '') : ''
   const page = Math.max(0, Number(params.get('page') ?? 0) || 0)
-  const list = useLoad(() => loans.list(tab.statuses, tab.minDpd, page, PAGE_SIZE), `${user?.id}:${tab.key}:${page}`)
+  const list = useLoad(() => loans.list(tab.statuses, tab.minDpd, q, page, PAGE_SIZE), `${user?.id}:${tab.key}:${q}:${page}`)
+
+  /** A page of a tab, keeping the search. */
+  const query = (toPage: number, key = tab.key, name = q): Record<string, string> => ({
+    tab: key,
+    ...(name && { q: name }),
+    ...(toPage > 0 && { page: String(toPage) }),
+  })
 
   return (
     <div className="space-y-6">
@@ -48,7 +57,7 @@ export function LoansPage() {
             {TABS.map((t) => (
               <li key={t.key}>
                 <Link
-                  to={`?tab=${t.key}`}
+                  to={`?${new URLSearchParams(query(0, t.key))}`}
                   aria-current={t.key === tab.key ? 'page' : undefined}
                   className={cn(
                     '-mb-px block border-b-2 px-3 py-2 text-sm whitespace-nowrap',
@@ -63,13 +72,17 @@ export function LoansPage() {
         </nav>
       )}
 
+      {staff && (
+        <SearchBox label="Find a borrower" value={q} onSearch={(name) => setParams(query(0, tab.key, name), { replace: true })} />
+      )}
+
       {list.error ? (
         <LoadError error={list.error} onRetry={list.reload} />
       ) : !list.data ? (
         <LoadingBlock rows={4} label="Loading loans" />
       ) : list.data.items.length === 0 ? (
         staff ? (
-          <EmptyState title="No loans here">Nothing matches this filter right now.</EmptyState>
+          <EmptyState title="No loans here">{q ? `No borrower here matches “${q}”. Try the All tab.` : 'Nothing matches this filter right now.'}</EmptyState>
         ) : (
           <EmptyState
             title="No loans yet"
@@ -94,7 +107,7 @@ export function LoansPage() {
                 <button
                   type="button"
                   disabled={page === 0}
-                  onClick={() => setParams({ tab: tab.key, page: String(page - 1) })}
+                  onClick={() => setParams(query(page - 1))}
                   className={buttonVariants({ variant: 'outline', size: 'sm' })}
                 >
                   Previous
@@ -102,7 +115,7 @@ export function LoansPage() {
                 <button
                   type="button"
                   disabled={page + 1 >= list.data.totalPages}
-                  onClick={() => setParams({ tab: tab.key, page: String(page + 1) })}
+                  onClick={() => setParams(query(page + 1))}
                   className={buttonVariants({ variant: 'outline', size: 'sm' })}
                 >
                   Next

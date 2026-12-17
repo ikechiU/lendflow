@@ -29,13 +29,15 @@ public interface LoanRepository extends JpaRepository<Loan, Long> {
 
 	/**
 	 * Loans in the given statuses, optionally one borrower's, optionally only those whose oldest
-	 * unpaid installment fell due on or before {@code dueOnOrBefore} (that is, DPD ≥ n).
+	 * unpaid installment fell due on or before {@code dueOnOrBefore} (that is, DPD ≥ n), and only
+	 * those whose borrower's name contains {@code name} (empty for everyone).
 	 */
 	@EntityGraph(attributePaths = { "borrower", "product" })
 	@Query("""
 			select l from Loan l
 			where l.status in :statuses
 			  and (:borrowerId is null or l.borrower.id = :borrowerId)
+			  and locate(lower(:name), lower(l.borrower.fullName)) > 0
 			  and (cast(:dueOnOrBefore as LocalDate) is null or exists (
 			      select 1 from Installment i
 			      where i.loanId = l.id
@@ -43,6 +45,6 @@ public interface LoanRepository extends JpaRepository<Loan, Long> {
 			        and i.dueDate <= :dueOnOrBefore))
 			""")
 	Page<Loan> search(@Param("statuses") Collection<LoanStatus> statuses, @Param("borrowerId") Long borrowerId,
-			@Param("dueOnOrBefore") LocalDate dueOnOrBefore, Pageable pageable);
+			@Param("dueOnOrBefore") LocalDate dueOnOrBefore, @Param("name") String name, Pageable pageable);
 
 }

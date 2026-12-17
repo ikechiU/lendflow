@@ -20,9 +20,6 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * The three one-click demo accounts. They have no password, so they can only be reached through
  * demo-login. Fictional people at example.com, which the mailer never sends to.
- *
- * <p>The full deterministic demo seeder (borrowers, applications, loans) replaces this later; the
- * accounts and approval limits stay the same.
  */
 @Component
 @Profile("demo")

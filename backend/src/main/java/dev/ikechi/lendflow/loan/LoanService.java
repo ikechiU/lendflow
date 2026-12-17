@@ -340,16 +340,17 @@ public class LoanService {
 
 	/**
 	 * Borrowers get their own loans; officers and admins get the whole book. {@code minDpd} keeps only
-	 * loans at least that many days past due.
+	 * loans at least that many days past due; {@code name} keeps only borrowers whose name contains it.
 	 */
 	@Transactional(readOnly = true)
-	public PageResponse<LoanSummary> list(long userId, Set<LoanStatus> statuses, int minDpd, int page, int size) {
+	public PageResponse<LoanSummary> list(long userId, Set<LoanStatus> statuses, int minDpd, String name, int page,
+			int size) {
 		User viewer = user(userId);
 		LocalDate today = businessClock.today();
 		Set<LoanStatus> wanted = statuses.isEmpty() ? EnumSet.allOf(LoanStatus.class) : statuses;
 		Long borrowerId = (viewer.getRole() == Role.BORROWER) ? viewer.getId() : null;
 		LocalDate dueOnOrBefore = (minDpd > 0) ? today.minusDays(minDpd) : null;
-		Page<Loan> found = loans.search(wanted, borrowerId, dueOnOrBefore, PageRequest.of(Math.max(page, 0),
+		Page<Loan> found = loans.search(wanted, borrowerId, dueOnOrBefore, name.trim(), PageRequest.of(Math.max(page, 0),
 				Math.clamp(size, 1, 100), Sort.by(Sort.Order.desc("disbursedOn"), Sort.Order.desc("id"))));
 
 		Map<Long, List<Installment>> unpaid = found.isEmpty() ? Map.of()

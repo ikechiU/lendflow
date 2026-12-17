@@ -33,7 +33,8 @@ public interface LoanApplicationRepository extends JpaRepository<LoanApplication
 			Pageable pageable);
 
 	@EntityGraph(attributePaths = { "borrower", "product" })
-	Page<LoanApplication> findByStatusIn(Collection<ApplicationStatus> statuses, Pageable pageable);
+	Page<LoanApplication> findByStatusInAndBorrowerFullNameContainingIgnoreCase(Collection<ApplicationStatus> statuses,
+			String name, Pageable pageable);
 
 	long countByBorrowerIdAndStatusIn(long borrowerId, Collection<ApplicationStatus> statuses);
 

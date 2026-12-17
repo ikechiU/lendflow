@@ -65,6 +65,78 @@ class DemoTests extends ApiTestSupport {
 			.single();
 	}
 
+	private int count(String sql) {
+		return jdbc.sql(sql).query(Integer.class).single();
+	}
+
+	/** Every stored payment, installment and closed loan agrees with the others. */
+	private void theBooksBalance() {
+		assertThat(count("""
+				SELECT count(*) FROM repayments r WHERE r.amount <>
+				  (SELECT sum(a.penalty + a.interest + a.principal) FROM repayment_allocations a WHERE a.repayment_id = r.id)"""))
+			.isZero();
+		assertThat(count("""
+				SELECT count(*) FROM installments i WHERE i.principal_paid + i.interest_paid + i.penalty_paid <>
+				  (SELECT coalesce(sum(a.penalty + a.interest + a.principal), 0) FROM repayment_allocations a
+				   WHERE a.installment_id = i.id)""")).isZero();
+		assertThat(count("""
+				SELECT count(*) FROM loans l WHERE (l.status = 'CLOSED') <>
+				  (SELECT bool_and(i.status = 'PAID') FROM installments i WHERE i.loan_id = l.id)""")).isZero();
+	}
+
+	/** Share of outstanding principal on loans more than {@code days} past due. */
+	private double par(int days) {
+		return jdbc.sql("""
+				SELECT sum(owed) FILTER (WHERE dpd > :days) / sum(owed) FROM (
+				  SELECT sum(i.principal_due - i.principal_paid) AS owed, :today - min(i.due_date) AS dpd
+				  FROM installments i JOIN loans l ON l.id = i.loan_id
+				  WHERE l.status = 'ACTIVE' AND i.status <> 'PAID' GROUP BY l.id) open""")
+			.param("days", days)
+			.param("today", realToday().plusDays(timeMachine.offsetDays()))
+			.query(Double.class)
+			.single();
+	}
+
+	@Test
+	void theBookKeepsPayingWhenTimeJumps() throws Exception {
+		demo.reset(DemoService.ResetReason.ADMIN);
+		theBooksBalance();
+		// Servicing has nothing left to do on the book: its late fees were charged on their own days.
+		// What it did find is Taylor's missed payment and Quinn's two.
+		assertThat(count("SELECT installments_overdue FROM servicing_runs")).isEqualTo(3);
+		assertThat(count("SELECT late_fees FROM servicing_runs")).isEqualTo(3);
+		assertThat(par(30)).isBetween(0.05, 0.08);
+		int payments = count("SELECT count(*) FROM repayments");
+		int closed = count("SELECT count(*) FROM loans WHERE status = 'CLOSED'");
+
+		Session admin = demo("ADMIN");
+		for (int i = 0; i < 2; i++) {
+			call(admin, post("/api/v1/demo/time-machine"), "{\"days\": 30}").andExpect(status().isOk());
+		}
+
+		assertThat(count("SELECT count(*) FROM repayments") - payments).isGreaterThan(600);
+		assertThat(count("SELECT count(*) FROM loans WHERE status = 'CLOSED'")).isGreaterThan(closed);
+		theBooksBalance();
+		// Late loans got later and a few more joined them, but most of the book still pays.
+		assertThat(par(30)).isBetween(0.10, 0.20);
+		// The named loans wait for the visitor.
+		assertThat(overdueInstallments("borrower@example.com")).isEqualTo(2);
+	}
+
+	@Test
+	void staffFindABorrowerByName() throws Exception {
+		demo.reset(DemoService.ResetReason.ADMIN);
+		Session officer = demo("LOAN_OFFICER");
+		for (String path : new String[] { "/api/v1/loans", "/api/v1/applications" }) {
+			call(officer, get(path).param("q", " taylor BR ")).andExpect(jsonPath("$.totalItems").value(1))
+				.andExpect(jsonPath("$.items[0].borrowerName").value("Taylor Brooks"));
+			// Not a wildcard: nobody has a percent sign in their name.
+			call(officer, get(path).param("q", "%")).andExpect(jsonPath("$.totalItems").value(0));
+		}
+		// A borrower still sees only their own.
+		call(demo("BORROWER"), get("/api/v1/loans").param("q", "taylor")).andExpect(jsonPath("$.totalItems").value(0));
+	}
+
 	@Test
 	void theSeededLoanBookHasAHistory() {
 		demo.reset(DemoService.ResetReason.ADMIN);
@@ -77,7 +149,12 @@ class DemoTests extends ApiTestSupport {
 		assertThat(overdueInstallments("quinn.harper@example.com")).isEqualTo(2);
 		// Jordan (the demo borrower) paid on time and is current.
 		assertThat(overdueInstallments("borrower@example.com")).isZero();
-		assertThat(jdbc.sql("SELECT count(*) FROM repayments").query(Integer.class).single()).isEqualTo(2);
+		assertThat(count("SELECT count(*) FROM repayments r JOIN loans l ON l.id = r.loan_id JOIN users u ON u.id = l.borrower_id"
+				+ " WHERE u.email NOT LIKE '%@book.example.com'")).isEqualTo(2);
+		// The year of lending behind the dashboard, with the named stories on top.
+		assertThat(count("SELECT count(*) FROM loans")).isEqualTo(450);
+		assertThat(count("SELECT count(*) FROM loan_applications")).isEqualTo(600);
+		assertThat(count("SELECT count(*) FROM users WHERE role = 'BORROWER'")).isEqualTo(300);
 		// The queue: Jordan's own, two for the officer, one above the limit, one waiting for a second approval.
 		assertThat(jdbc.sql("SELECT count(*) FROM loan_applications WHERE status = 'SUBMITTED'")
 			.query(Integer.class)
@@ -158,7 +235,7 @@ class DemoTests extends ApiTestSupport {
 		// The caller carries on as the new demo admin.
 		String token = JsonPath.read(result.getResponse().getContentAsString(), "$.accessToken");
 		call(new Session(0, token), get("/api/v1/demo/clock")).andExpect(jsonPath("$.offsetDays").value(0));
-		assertThat(jdbc.sql("SELECT count(*) FROM loans").query(Integer.class).single()).isEqualTo(3);
+		assertThat(count("SELECT count(*) FROM loans")).isEqualTo(450);
 	}
 
 	@Test

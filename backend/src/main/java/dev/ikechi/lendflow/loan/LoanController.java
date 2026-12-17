@@ -56,13 +56,14 @@ public class LoanController {
 	}
 
 	@GetMapping("/api/v1/loans")
-	@Operation(summary = "Loans: a borrower's own, or the whole book for officers and admins. minDpd=30 keeps loans 30+ days past due")
+	@Operation(summary = "Loans: a borrower's own, or the whole book for officers and admins. minDpd=30 keeps loans 30+ days past due; q matches the borrower's name")
 	public PageResponse<LoanSummary> list(@RequestParam(required = false) List<LoanStatus> status,
-			@RequestParam(defaultValue = "0") int minDpd, @RequestParam(defaultValue = "0") int page,
-			@RequestParam(defaultValue = "20") int size, Authentication authentication) {
+			@RequestParam(defaultValue = "0") int minDpd, @RequestParam(defaultValue = "") String q,
+			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size,
+			Authentication authentication) {
 		Set<LoanStatus> statuses = (status == null || status.isEmpty()) ? EnumSet.noneOf(LoanStatus.class)
 				: EnumSet.copyOf(status);
-		return service.list(userId(authentication), statuses, Math.max(minDpd, 0), page, size);
+		return service.list(userId(authentication), statuses, Math.max(minDpd, 0), q, page, size);
 	}
 
 	@GetMapping("/api/v1/loans/{id}")

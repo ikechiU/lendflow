@@ -35,7 +35,14 @@ How to test every part of LendFlow, by hand in the demo and with the automated s
 
 ## 2. The demo data
 
-Every reset seeds the same starting state. Loan and application numbers change between resets, so find them by borrower name.
+Every reset seeds the same starting state, dated to end today. Loan and application numbers change between resets, so find them by borrower name: **Loans** and **Queue** have a **Find a borrower** box.
+
+There are two parts:
+
+- **The loan book:** a made-up year of lending behind the dashboard. 300 borrowers, 600 applications and 450 loans (the named ones below included), about 65 of them paid off. Portfolio at risk is close to 12% (PAR 1), 7% (PAR 30), 3.5% (PAR 60) and 1.5% (PAR 90) whatever the day. Late loans have collection calls and promises on file.
+- **The named borrowers below**, who the scripts in this guide use. Nothing happens to their loans unless you do it.
+
+When the time machine moves forward, borrowers in the loan book who are up to date pay each installment on its due date. About 1 in 50 monthly payments is missed, and those loans then stay late.
 
 ### Products
 
@@ -47,7 +54,7 @@ Every reset seeds the same starting state. Loan and application numbers change b
 
 All three: 3-day grace period, 5% late fee.
 
-### Loans
+### Named loans
 
 | Borrower | Loan | State on the day of a reset |
 |---|---|---|
@@ -178,7 +185,7 @@ A replayed Stripe event never records twice; `PaymentTests` covers this.
 As **Admin**, on **Home**:
 
 1. Note the business date. Click **+30 days**. **Expect:** the date moves and "(30 days ahead)" shows.
-2. Open **Taylor Brooks'** loan. **Expect:** more installments *Overdue*, a late fee on each once it is more than 3 days late, and days past due up.
+2. Open **Taylor Brooks'** loan (**Loans**, then search for *Taylor*). **Expect:** more installments *Overdue*, a late fee on each once it is more than 3 days late, and days past due up.
 3. Click **+30 days** again. **Expect:** no installment is charged a second late fee.
 4. Open **Loans**. **Expect:** a line saying when daily servicing last ran, how many installments went overdue and how many late fees it charged.
 
@@ -220,7 +227,7 @@ A card payoff confirmed after the quote changed is applied as an ordinary paymen
 
 As **Officer** or **Admin**, open **Collections**:
 
-1. **Expect:** late loans, most overdue first, with tabs 1–30 / 31–60 / 61–90 / 90+ days and counts. On a fresh demo: Taylor Brooks and Quinn Harper.
+1. **Expect:** late loans, most overdue first, with tabs 1–30 / 31–60 / 61–90 / 90+ days and counts. On a fresh demo: about 45 loans, with Taylor Brooks and Quinn Harper in 1–30 days. Most others already have calls logged; those two have none.
 2. Move the time machine **+30 days**. **Expect:** loans move to later buckets.
 3. Open a loan → **Collections** card → log **No answer**. **Expect:** it appears in the contact log and the timeline; *Last contact* updates on the queue.
 4. Log **Promise to pay** with an amount and a date. **Expect:** *Promised*. A date more than 60 days ahead, or in the past, is refused.
@@ -231,9 +238,9 @@ As **Officer** or **Admin**, open **Collections**:
 ### 3.12 Dashboard (Officer, Admin)
 
 1. **Expect:** active loans, outstanding principal, past due, disbursed this month, and a **Most overdue** list.
-2. **Portfolio at risk:** PAR 1 / 30 / 60 / 90 — the share of outstanding principal on loans more than that many days late. PAR 30 equals the aging chart's groups from 31 days up.
+2. **Portfolio at risk** (about 12%, 7%, 3.5% and 1.5% on a fresh demo): PAR 1 / 30 / 60 / 90 — the share of outstanding principal on loans more than that many days late. PAR 30 equals the aging chart's groups from 31 days up.
 3. **Aging** and **Collections** charts; each has **Show as table**.
-4. Move the time machine and come back. **Expect:** PAR and aging change.
+4. Move the time machine **+90 days** and come back. **Expect:** PAR 30 rises to somewhere near 18%, loans shift into later aging groups, and the Collections chart shows payments received in the months passed.
 
 ### 3.13 Products (Admin only)
 
@@ -342,7 +349,7 @@ Every end-to-end test also fails on a script error or anything the Content-Secur
 | Servicing | `ServicingTests` |
 | Collections | `CollectionsTests` |
 | Dashboard | `DashboardTests`, `PortfolioTests` |
-| Auth and demo | `AuthFlowTests`, `WithoutDemoProfileTests`, `DemoTests` |
+| Auth and demo | `AuthFlowTests`, `WithoutDemoProfileTests`, `DemoTests`, `LoanBookTests` (the generated loan book, for 41 different reset days) |
 | Notifications | `NotificationTests` |
 | Products, calculator, health | `ProductApiTests`, `SchedulePreviewControllerTests`, `HealthEndpointTests` |
 

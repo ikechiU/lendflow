@@ -36,7 +36,7 @@ LendFlow covers the full life of a loan, from the borrower's application to the 
 - **Maker-checker approvals.** Loans above an officer's approval limit need a second, different approver whose limit covers the amount. This is enforced in the service layer, and a database constraint stops one person approving twice.
 - **Credit checks.** An officer can pull a score and the borrower's existing accounts, and see any debts left out of the application. The bureau is a mock with made-up data behind a `CreditBureauClient` interface, where an Equifax or TransUnion style provider would plug in.
 - **Stripe repayments.** Borrowers pay on Stripe Checkout. A signature-verified, idempotent webhook records each payment, so a replayed event can never post twice.
-- **Time machine.** In the demo, an admin can fast-forward the business date by 1, 7, 30 or 90 days. Servicing runs for the new date straight away, so installments go overdue and late fees apply. Returning to today resets the demo.
+- **Time machine.** In the demo, an admin can fast-forward the business date by 1, 7, 30 or 90 days. Most borrowers keep paying, some miss a payment, and servicing runs for the new date straight away, so installments go overdue and late fees apply. Returning to today resets the demo.
 - **Portfolio at risk.** PAR1, PAR30, PAR60 and PAR90, due-versus-collected trends, aging buckets and the most overdue loans.
 - **Early payoff.** A borrower can settle a loan today and skip the interest still to come, with the saving shown up front.
 - **Light and dark themes.** The site follows the device's setting until you pick a theme. Text meets WCAG AA contrast in both.
@@ -192,7 +192,7 @@ Every push to `main` runs the GitHub Actions pipeline:
 
 ## Demo data
 
-The live demo uses fictional people and companies only. It resets every day at 11:00 GMT+1 (10:00 UTC), and whenever an admin returns the time machine to today. Each reset starts from the same story: a queue of applications (two above the officer's limit), a borrower a month behind on an auto loan, another who missed two weekly payments, and the demo borrower up to date. Please don't enter real personal information. Payments use Stripe test mode; use card `4242 4242 4242 4242` with any future expiry date and any CVC.
+The live demo uses fictional people and companies only. It resets every day at 11:00 GMT+1 (10:00 UTC), and whenever an admin returns the time machine to today. Each reset starts from the same loan book, generated from a fixed seed and priced by the app's own schedule engine: 300 borrowers, 600 applications and 450 loans over twelve months, with about 7% of the outstanding principal more than 30 days late. On top of it is a story to click through: a queue of applications (two above the officer's limit), a borrower a month behind on an auto loan, another who missed two weekly payments, and the demo borrower up to date. Please don't enter real personal information. Payments use Stripe test mode; use card `4242 4242 4242 4242` with any future expiry date and any CVC.
 
 ---
 

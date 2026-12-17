@@ -31,9 +31,9 @@ export const products = {
 const path = (id: number) => ({ params: { path: { id } } })
 
 export const applications = {
-  list: (status: ApplicationStatus[] = [], page = 0, size = 20) =>
+  list: (status: ApplicationStatus[] = [], q = '', page = 0, size = 20) =>
     unwrap<ApplicationPage>(
-      api.GET('/api/v1/applications', { params: { query: { status: status.length ? status : undefined, page, size } } }),
+      api.GET('/api/v1/applications', { params: { query: { status: status.length ? status : undefined, q: q || undefined, page, size } } }),
     ),
   counts: () => unwrap<StatusCount[]>(api.GET('/api/v1/applications/counts')),
   get: (id: number) => unwrap<ApplicationDetail>(api.GET('/api/v1/applications/{id}', path(id))),
@@ -52,9 +52,9 @@ export const applications = {
 }
 
 export const loans = {
-  list: (status: LoanStatus[] = [], minDpd = 0, page = 0, size = 20) =>
+  list: (status: LoanStatus[] = [], minDpd = 0, q = '', page = 0, size = 20) =>
     unwrap<LoanPage>(
-      api.GET('/api/v1/loans', { params: { query: { status: status.length ? status : undefined, minDpd, page, size } } }),
+      api.GET('/api/v1/loans', { params: { query: { status: status.length ? status : undefined, minDpd, q: q || undefined, page, size } } }),
     ),
   get: (id: number) => unwrap<LoanDetail>(api.GET('/api/v1/loans/{id}', path(id))),
   /** `key` must stay the same when the same payment is retried, so it is never recorded twice. */

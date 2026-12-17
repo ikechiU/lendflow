@@ -425,7 +425,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Applications: a borrower's own, or the queue for officers and admins (no drafts) */
+        /** Applications: a borrower's own, or the queue for officers and admins (no drafts). q matches the borrower's name */
         get: operations["list_1"];
         put?: never;
         /** Start a draft application (borrower) */
@@ -596,7 +596,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Loans: a borrower's own, or the whole book for officers and admins. minDpd=30 keeps loans 30+ days past due */
+        /** Loans: a borrower's own, or the whole book for officers and admins. minDpd=30 keeps loans 30+ days past due; q matches the borrower's name */
         get: operations["list_2"];
         put?: never;
         post?: never;
@@ -2385,6 +2385,7 @@ export interface operations {
         parameters: {
             query?: {
                 status?: ("DRAFT" | "SUBMITTED" | "PENDING_SECOND_APPROVAL" | "APPROVED" | "DECLINED" | "WITHDRAWN" | "DISBURSED")[];
+                q?: string;
                 page?: number;
                 size?: number;
             };
@@ -2634,6 +2635,7 @@ export interface operations {
             query?: {
                 status?: ("ACTIVE" | "CLOSED" | "WRITTEN_OFF")[];
                 minDpd?: number;
+                q?: string;
                 page?: number;
                 size?: number;
             };

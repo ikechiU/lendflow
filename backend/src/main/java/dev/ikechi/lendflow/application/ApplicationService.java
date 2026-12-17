@@ -225,10 +225,12 @@ public class ApplicationService {
 
 	/**
 	 * Borrowers get their own applications; officers and admins get everything but drafts.
-	 * An empty status set means every status the viewer can see.
+	 * An empty status set means every status the viewer can see. For officers and admins, {@code name}
+	 * keeps only borrowers whose name contains it.
 	 */
 	@Transactional(readOnly = true)
-	public PageResponse<ApplicationSummary> list(long userId, Set<ApplicationStatus> statuses, int page, int size) {
+	public PageResponse<ApplicationSummary> list(long userId, Set<ApplicationStatus> statuses, String name, int page,
+			int size) {
 		User viewer = user(userId);
 		PageRequest pageable = PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, 100),
 				Sort.by(Sort.Order.desc("updatedAt"), Sort.Order.desc("id")));
@@ -242,7 +244,8 @@ public class ApplicationService {
 			if (!statuses.isEmpty()) {
 				visible.retainAll(statuses);
 			}
-			found = visible.isEmpty() ? Page.empty(pageable) : applications.findByStatusIn(visible, pageable);
+			found = visible.isEmpty() ? Page.empty(pageable)
+					: applications.findByStatusInAndBorrowerFullNameContainingIgnoreCase(visible, name.trim(), pageable);
 		}
 		return new PageResponse<>(found.map(this::summary).getContent(), found.getNumber(), found.getSize(),
 				found.getTotalElements(), found.getTotalPages());

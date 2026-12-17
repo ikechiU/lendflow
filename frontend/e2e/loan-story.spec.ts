@@ -1,4 +1,4 @@
-import { card, checkAccessibility, expect, openMenu, resetDemo, test, viewAs } from './support'
+import { card, checkAccessibility, expect, openMenu, resetDemo, signIn, test, viewAs } from './support'
 
 test.beforeEach(({ page }) => resetDemo(page))
 
@@ -89,4 +89,17 @@ test('a large loan needs two different approvers', async ({ page }) => {
   await viewAs(page, 'Admin')
   await page.getByRole('button', { name: 'Approve', exact: true }).click()
   await expect(card(page, 'Decision')).toContainText('Approved by Morgan Chen')
+})
+
+test('staff find a borrower in a large loan book', async ({ page }) => {
+  await signIn(page, 'Loan Officer')
+  await openMenu(page, 'Loans')
+  await expect(page.getByText(/Page 1 of \d+/)).toBeVisible()
+  await page.getByRole('searchbox', { name: 'Find a borrower' }).fill('jordan avery')
+  await expect(page).toHaveURL(/q=jordan/)
+  await expect(page.getByText(/Page 1 of/)).toHaveCount(0)
+  const loans = page.locator('main a[href^="/app/loans/"]:visible')
+  await expect(loans).toHaveCount(1)
+  await loans.click()
+  await expect(page.locator('main')).toContainText('Jordan Avery')
 })

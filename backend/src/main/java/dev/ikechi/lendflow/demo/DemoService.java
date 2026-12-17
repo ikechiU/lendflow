@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.stream.Collectors;
 
+import dev.ikechi.lendflow.auth.demo.BookPayments;
 import dev.ikechi.lendflow.auth.demo.DemoData;
 import dev.ikechi.lendflow.auth.demo.DemoUsers;
 import dev.ikechi.lendflow.config.AppProperties;
@@ -69,6 +70,8 @@ public class DemoService {
 
 	private final DemoData demoData;
 
+	private final BookPayments bookPayments;
+
 	private final JdbcClient jdbc;
 
 	private final TransactionTemplate tx;
@@ -83,7 +86,7 @@ public class DemoService {
 
 	public DemoService(TimeMachine timeMachine, BusinessClock businessClock, ServicingService servicing,
 			ReminderService reminders, ServicingRunRepository runs, DemoUsers demoUsers, DemoData demoData,
-			JdbcClient jdbc, TransactionTemplate tx, Clock clock, AppProperties properties,
+			BookPayments bookPayments, JdbcClient jdbc, TransactionTemplate tx, Clock clock, AppProperties properties,
 			@Value("${app.demo.reset.cron:0 0 10 * * *}") String resetCron,
 			@Value("${app.demo.reset.zone:UTC}") ZoneId resetZone) {
 		this.timeMachine = timeMachine;
@@ -93,6 +96,7 @@ public class DemoService {
 		this.runs = runs;
 		this.demoUsers = demoUsers;
 		this.demoData = demoData;
+		this.bookPayments = bookPayments;
 		this.jdbc = jdbc;
 		this.tx = tx;
 		this.clock = clock;
@@ -108,8 +112,8 @@ public class DemoService {
 	}
 
 	/**
-	 * Moves the business date forward, creates the reminders of the days passed over, then services
-	 * every loan for the new date.
+	 * Moves the business date forward, receives what the loan book's borrowers paid on the way, creates
+	 * the reminders of the days passed over, then services every loan for the new date.
 	 */
 	public TravelResult travel(int days, long userId) {
 		return locked(() -> {
@@ -121,6 +125,7 @@ public class DemoService {
 			}
 			LocalDate from = businessClock.today();
 			timeMachine.setOffsetDays(target);
+			int received = bookPayments.receive(from, businessClock.today());
 			// Before servicing, so these amounts don't include late fees charged on the new date.
 			try {
 				reminders.remindPassed(from, businessClock.today());
@@ -135,7 +140,7 @@ public class DemoService {
 			catch (ApiProblemException alreadyRunning) {
 				log.info("Time machine moved to {}; servicing already running", businessClock.today());
 			}
-			log.info("Time machine moved {} days ahead to {}", days, businessClock.today());
+			log.info("Time machine moved {} days ahead to {}; {} payments received", days, businessClock.today(), received);
 			return new TravelResult(clock(), run);
 		});
 	}
