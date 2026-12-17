@@ -35,9 +35,7 @@ const START: Record<string, { title: string; text: string; to: string; cta: stri
 }
 
 const NEXT_UP: Record<string, string[]> = {
-  BORROWER: ['A dark theme'],
-  LOAN_OFFICER: ['A dark theme'],
-  ADMIN: ['A dark theme'],
+  BORROWER: ['A loan calculator that answers instantly, without asking the server'],
 }
 
 export function HomePage() {
@@ -79,14 +77,16 @@ export function HomePage() {
             )}
           </dl>
         </Card>
-        <Card className="space-y-3 p-6">
-          <h2 className="text-lg font-semibold">Coming next</h2>
-          <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-            {(NEXT_UP[user.role] ?? []).map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-        </Card>
+        {NEXT_UP[user.role] && (
+          <Card className="space-y-3 p-6">
+            <h2 className="text-lg font-semibold">Coming next</h2>
+            <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+              {NEXT_UP[user.role].map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </Card>
+        )}
       </div>
     </div>
   )

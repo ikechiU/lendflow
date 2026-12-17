@@ -5,6 +5,7 @@ import type { Me } from '@/api/types'
 import { roleLabel } from '@/auth/roles'
 import { logout } from '@/auth/session'
 import { Logo } from '@/components/Logo'
+import { ThemeToggle } from '@/components/ThemeToggle'
 import { UnreadBadge } from '@/components/UnreadBadge'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -42,6 +43,7 @@ export function AppShell({ user }: { user: Me }) {
               <p className="font-medium">{user.fullName}</p>
               <p className="text-muted-foreground">{roleLabel(user.role)}</p>
             </div>
+            <ThemeToggle />
             <Button variant="outline" size="sm" onClick={() => void signOut()} disabled={signingOut}>
               <LogOut aria-hidden="true" />
               Sign out

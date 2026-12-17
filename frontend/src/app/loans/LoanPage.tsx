@@ -168,9 +168,9 @@ function Kpis({ loan }: { loan: LoanDetail }) {
   return (
     <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       {tiles.map((t) => (
-        <div key={t.label} className={cn('rounded-xl border bg-card p-4', t.alert && 'border-orange-300 bg-orange-50')}>
+        <div key={t.label} className={cn('rounded-xl border bg-card p-4', t.alert && 'border-orange-300 bg-orange-50 dark:border-orange-800 dark:bg-orange-950/60')}>
           <dt className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{t.label}</dt>
-          <dd className={cn('mt-1 font-mono text-xl font-semibold', t.alert && 'text-orange-900')}>{t.value}</dd>
+          <dd className={cn('mt-1 font-mono text-xl font-semibold', t.alert && 'text-orange-900 dark:text-orange-300')}>{t.value}</dd>
           <dd className="text-xs text-muted-foreground">{t.hint}</dd>
         </div>
       ))}
@@ -179,11 +179,11 @@ function Kpis({ loan }: { loan: LoanDetail }) {
 }
 
 const VIEW_TONES: Record<InstallmentView, string> = {
-  PAID: 'bg-teal-100 text-teal-900',
-  PARTIAL: 'bg-sky-100 text-sky-900',
-  OVERDUE: 'bg-orange-100 text-orange-900',
-  DUE: 'bg-amber-100 text-amber-900',
-  UPCOMING: 'bg-stone-100 text-stone-600',
+  PAID: 'bg-teal-100 text-teal-900 dark:bg-teal-950 dark:text-teal-200',
+  PARTIAL: 'bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200',
+  OVERDUE: 'bg-orange-100 text-orange-900 dark:bg-orange-950 dark:text-orange-200',
+  DUE: 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200',
+  UPCOMING: 'bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300',
 }
 
 function InstallmentChip({ status }: { status: InstallmentView }) {
@@ -222,7 +222,7 @@ function Installments({ rows: all }: { rows: InstallmentRow[] }) {
         </thead>
         <tbody className="font-mono">
           {rows.map((row) => (
-            <tr key={row.id} className={cn('border-b last:border-0', row.status === 'OVERDUE' && 'bg-orange-50')}>
+            <tr key={row.id} className={cn('border-b last:border-0', row.status === 'OVERDUE' && 'bg-orange-50 dark:bg-orange-950/60')}>
               <td className="py-1.5 text-muted-foreground">{row.number}</td>
               <td className="py-1.5 font-sans">{day(row.dueDate)}</td>
               <td className="py-1.5 text-right">{money(row.principalDue)}</td>
@@ -237,7 +237,7 @@ function Installments({ rows: all }: { rows: InstallmentRow[] }) {
                 )}
               </td>
               {anyFees && (
-                <td className={cn('py-1.5 text-right', row.penaltyDue > 0 && 'text-orange-900')}>
+                <td className={cn('py-1.5 text-right', row.penaltyDue > 0 && 'text-orange-900 dark:text-orange-300')}>
                   {row.penaltyDue > 0 ? money(row.penaltyDue) : '—'}
                 </td>
               )}
@@ -252,7 +252,7 @@ function Installments({ rows: all }: { rows: InstallmentRow[] }) {
       </table>
       <ol className="space-y-2 sm:hidden" aria-label="Installments">
         {rows.map((row) => (
-          <li key={row.id} className={cn('rounded-lg border p-3 text-sm', row.status === 'OVERDUE' && 'border-orange-300 bg-orange-50')}>
+          <li key={row.id} className={cn('rounded-lg border p-3 text-sm', row.status === 'OVERDUE' && 'border-orange-300 bg-orange-50 dark:border-orange-800 dark:bg-orange-950/60')}>
             <div className="flex items-center justify-between gap-2">
               <span className="font-medium">
                 {row.number}. {day(row.dueDate)}
@@ -282,7 +282,7 @@ function Payments({ rows, highlight }: { rows: RepaymentRow[]; highlight?: numbe
   return (
     <ul className="divide-y text-sm">
       {rows.map((r) => (
-        <li key={r.id} className={cn('py-3 first:pt-0 last:pb-0', r.id === highlight && 'rounded-md bg-teal-50 px-2')}>
+        <li key={r.id} className={cn('py-3 first:pt-0 last:pb-0', r.id === highlight && 'rounded-md bg-teal-50 dark:bg-teal-950/60 px-2')}>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <span className="font-mono font-semibold">{money(r.amount)}</span>
             <span className="text-muted-foreground">

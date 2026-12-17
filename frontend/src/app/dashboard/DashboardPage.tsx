@@ -10,9 +10,9 @@ import { BUCKET_LABELS, collectionRate, monthLabel, ratio } from '@/dashboard/fo
 import { day, money, moneyWhole } from '@/lib/format'
 import { useLoad } from '@/lib/useLoad'
 
-/** Validated pair (see the dataviz check in the commit): due is blue, collected is the brand green. */
-const DUE = '#257de0'
-const COLLECTED = '#2f7a4f'
+/** Due is blue, collected is green. Each theme has its own validated pair in index.css. */
+const DUE = 'var(--chart-due)'
+const COLLECTED = 'var(--chart-collected)'
 const AXIS = 'var(--muted-foreground)'
 const GRID = 'var(--border)'
 /** Tooltip text stays in the text colour; the swatch in the legend carries the series. */

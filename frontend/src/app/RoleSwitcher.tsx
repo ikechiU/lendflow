@@ -43,7 +43,7 @@ export function RoleSwitcher({ current }: { current: Role }) {
       <span id="role-switcher-label" className="hidden text-xs sm:inline">
         View as
       </span>
-      <div role="group" aria-labelledby="role-switcher-label" className="flex rounded-md bg-primary-foreground/10 p-0.5">
+      <div role="group" aria-labelledby="role-switcher-label" className="flex rounded-md bg-panel-foreground/10 p-0.5">
         {ROLES.map(({ role, label }) => (
           <button
             key={role}
@@ -53,7 +53,7 @@ export function RoleSwitcher({ current }: { current: Role }) {
             onClick={() => void switchTo(role)}
             className={cn(
               'rounded px-2.5 py-1 text-xs font-medium transition-colors',
-              role === current ? 'bg-accent text-accent-foreground' : 'text-primary-foreground/80 hover:text-primary-foreground',
+              role === current ? 'bg-accent text-accent-foreground' : 'text-panel-foreground/80 hover:text-panel-foreground',
               pending === role && 'animate-pulse',
             )}
           >

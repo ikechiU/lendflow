@@ -11,10 +11,10 @@ import { applications } from './api'
 import { CREDIT_BAND_LABELS, TRADELINE_KIND_LABELS } from './labels'
 
 const BAND_TEXT: Record<CreditBand, string> = {
-  EXCELLENT: 'text-emerald-800',
-  GOOD: 'text-emerald-800',
-  FAIR: 'text-amber-800',
-  POOR: 'text-red-800',
+  EXCELLENT: 'text-emerald-800 dark:text-emerald-300',
+  GOOD: 'text-emerald-800 dark:text-emerald-300',
+  FAIR: 'text-amber-800 dark:text-amber-300',
+  POOR: 'text-red-800 dark:text-red-300',
   UNSCORED: 'text-muted-foreground',
 }
 
@@ -108,7 +108,7 @@ function Figure({ term, value, bad }: { term: string; value: string; bad?: boole
   return (
     <div className="flex flex-col justify-between gap-1">
       <dt className="text-xs text-muted-foreground">{term}</dt>
-      <dd className={cn('font-mono text-lg font-semibold', bad && 'text-red-800')}>{value}</dd>
+      <dd className={cn('font-mono text-lg font-semibold', bad && 'text-red-800 dark:text-red-300')}>{value}</dd>
     </div>
   )
 }
@@ -140,7 +140,7 @@ function Accounts({ rows }: { rows: Tradeline[] }) {
             <td className="py-2">
               {TRADELINE_KIND_LABELS[t.kind]}
               <span className="block text-xs text-muted-foreground">{t.lender}</span>
-              {note(t) && <span className={cn('block text-xs', t.status === 'IN_COLLECTION' || t.latePayments > 0 ? 'text-red-800' : 'text-muted-foreground')}>{note(t)}</span>}
+              {note(t) && <span className={cn('block text-xs', t.status === 'IN_COLLECTION' || t.latePayments > 0 ? 'text-red-800 dark:text-red-300' : 'text-muted-foreground')}>{note(t)}</span>}
             </td>
             <td className="hidden py-2 sm:table-cell">{day(t.openedOn)}</td>
             <td className="py-2 text-right font-mono">

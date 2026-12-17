@@ -3,9 +3,9 @@ import { money, percent } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 const BAND_TEXT: Record<DtiBand, string> = {
-  GREEN: 'text-emerald-800',
-  AMBER: 'text-amber-800',
-  RED: 'text-red-800',
+  GREEN: 'text-emerald-800 dark:text-emerald-300',
+  AMBER: 'text-amber-800 dark:text-amber-300',
+  RED: 'text-red-800 dark:text-red-300',
 }
 
 const BAND_LABEL: Record<DtiBand, string> = { GREEN: 'Comfortable', AMBER: 'Stretched', RED: 'Over the limit' }
@@ -18,9 +18,9 @@ export function DtiBadge({ band, value }: { band: DtiBand; value: number }) {
     <span
       className={cn(
         'inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-xs font-medium',
-        band === 'GREEN' && 'bg-emerald-100 text-emerald-900',
-        band === 'AMBER' && 'bg-amber-100 text-amber-900',
-        band === 'RED' && 'bg-red-100 text-red-900',
+        band === 'GREEN' && 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200',
+        band === 'AMBER' && 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200',
+        band === 'RED' && 'bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200',
       )}
     >
       {percent(value, 1)}
@@ -48,12 +48,12 @@ export function DtiGauge({ dti, showBreakdown = true }: { dti: Dti; showBreakdow
         aria-valuetext={`${percent(dti.ratioPercent, 1)}, ${BAND_LABEL[dti.band].toLowerCase()}`}
         className="relative h-3 overflow-hidden rounded-full"
       >
-        <div className="absolute inset-y-0 left-0 bg-emerald-300" style={{ width: at(dti.greenMaxPercent) }} />
+        <div className="absolute inset-y-0 left-0 bg-emerald-300 dark:bg-emerald-700" style={{ width: at(dti.greenMaxPercent) }} />
         <div
-          className="absolute inset-y-0 bg-amber-300"
+          className="absolute inset-y-0 bg-amber-300 dark:bg-amber-700"
           style={{ left: at(dti.greenMaxPercent), width: `calc(${at(dti.amberMaxPercent)} - ${at(dti.greenMaxPercent)})` }}
         />
-        <div className="absolute inset-y-0 right-0 bg-red-300" style={{ left: at(dti.amberMaxPercent) }} />
+        <div className="absolute inset-y-0 right-0 bg-red-300 dark:bg-red-800" style={{ left: at(dti.amberMaxPercent) }} />
         <div className="absolute inset-y-[-2px] w-1 -translate-x-1/2 rounded bg-foreground" style={{ left: at(dti.ratioPercent) }} />
       </div>
       <div className="flex justify-between font-mono text-xs text-muted-foreground">

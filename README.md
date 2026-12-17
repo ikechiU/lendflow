@@ -26,6 +26,7 @@ LendFlow covers the full life of a loan, from the borrower's application to the 
 - **Stripe repayments.** Borrowers pay on Stripe Checkout. A signature-verified, idempotent webhook records each payment, so a replayed event can never post twice.
 - **Time machine.** In the demo, an admin can fast-forward the business date by 1, 7, 30 or 90 days. Servicing runs for the new date straight away, so installments go overdue and late fees apply. Returning to today resets the demo.
 - **Portfolio at risk.** PAR1, PAR30 and PAR90, disbursed-versus-collected trends, aging buckets and the top overdue loans.
+- **Light and dark themes.** The site follows the device's setting until you pick a theme. Text meets WCAG AA contrast in both.
 - **Secure by design.** Short-lived JWTs held in memory, rotating refresh tokens in HttpOnly cookies, role and ownership checks, rate limiting, and validated uploads.
 
 ---
@@ -169,7 +170,7 @@ Every push to `main` runs the GitHub Actions pipeline:
 
 **v1.1: planned**
 - [ ] Client-side calculator engine sharing the backend's golden vectors
-- [ ] Dark theme
+- [x] Dark theme
 - [x] Collections view and early payoff quote
 - [x] Mock credit bureau
 - [ ] Playwright end-to-end tests, property-based tests, ArchUnit and CI performance budgets

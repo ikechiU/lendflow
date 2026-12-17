@@ -257,7 +257,16 @@ As **Officer** or **Admin**, open **Collections**:
 | Switching role with **View as** | 60 / minute |
 | Email reminder sign-up, confirmation resend (each) | 5 / hour |
 
-### 3.15 Mobile and accessibility
+### 3.15 Dark theme
+
+The sun or moon button is at the top right of the landing page, the sign-in and registration pages, and every page once you're signed in.
+
+1. Click it. **Expect:** the whole page changes at once, including chips, warnings and the dashboard charts.
+2. Reload. **Expect:** the theme is kept, with no flash of the other one.
+3. Switch back to the theme your device uses, then change the device's own light/dark setting. **Expect:** the site follows it. If you picked the opposite of your device, it stays as you picked.
+4. Open a second tab and switch there. **Expect:** the first tab changes too.
+
+### 3.16 Mobile and accessibility
 
 1. Resize to a phone width (375px). **Expect:** the menu becomes a row you swipe sideways, the loan schedule becomes a list, and no page scrolls sideways.
 2. Press Tab through a page. **Expect:** a visible outline on each link and button in turn.
@@ -270,7 +279,7 @@ As **Officer** or **Admin**, open **Collections**:
 | Suite | Command | What it covers |
 |---|---|---|
 | Backend | `cd backend && ./gradlew test` | Rules, API and database. Needs Docker (Testcontainers starts Postgres) |
-| Frontend unit | `cd frontend && npm test` | Vitest |
+| Frontend unit | `cd frontend && npm test` | Vitest: calculator inputs, formatting, navigation, credit check card, theme switch and more |
 | Frontend lint and types | `cd frontend && npm run lint && npx tsc -b` | ESLint, TypeScript |
 | Frontend build | `cd frontend && npm run build` | Production bundle |
 

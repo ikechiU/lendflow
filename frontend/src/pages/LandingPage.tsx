@@ -1,6 +1,7 @@
 import { ArrowRight, BookOpen } from 'lucide-react'
 import { Link } from 'react-router'
 import { Logo } from '@/components/Logo'
+import { ThemeToggle } from '@/components/ThemeToggle'
 import { buttonVariants } from '@/components/ui/button-variants'
 import { LoanCalculator } from '@/calculator/LoanCalculator'
 
@@ -9,9 +10,12 @@ export function LandingPage() {
     <div className="flex min-h-dvh flex-col">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
         <Logo />
-        <Link to="/login" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
-          Sign in
-        </Link>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <Link to="/login" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+            Sign in
+          </Link>
+        </div>
       </header>
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center gap-8 px-4 py-16 sm:px-6">
         <div className="max-w-3xl space-y-5">
