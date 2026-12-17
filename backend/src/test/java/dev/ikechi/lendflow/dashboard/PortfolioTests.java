@@ -19,18 +19,31 @@ class PortfolioTests {
 			loan(4, "4000.00", 61), loan(5, "0.00", 120));
 
 	@Test
-	void parCountsTheWholeLoanFromTheThresholdDayOn() {
+	void parCountsTheWholeLoanOncePastTheThreshold() {
 		var par = Portfolio.par(book);
 		assertThat(par).extracting(Portfolio.Par::days).containsExactly(1, 30, 60, 90);
 		// PAR1: loans 2-5 = 9000 of 10000
 		assertThat(par.get(0).principal()).isEqualByComparingTo("9000.00");
 		assertThat(par.get(0).ratio()).isEqualByComparingTo("0.9000");
-		// PAR30 includes exactly 30 days late
-		assertThat(par.get(1).principal()).isEqualByComparingTo("7000.00");
-		assertThat(par.get(1).loans()).isEqualTo(3);
+		// PAR30 leaves out the loan exactly 30 days late
+		assertThat(par.get(1).principal()).isEqualByComparingTo("4000.00");
+		assertThat(par.get(1).loans()).isEqualTo(2);
 		assertThat(par.get(2).principal()).isEqualByComparingTo("4000.00");
 		assertThat(par.get(3).principal()).isEqualByComparingTo("0.00");
 		assertThat(par.get(3).loans()).isEqualTo(1);
+	}
+
+	@Test
+	void parAgreesWithTheAgingBucketsOnEveryBoundary() {
+		List<OpenLoan> boundaries = java.util.stream.Stream.of(0, 1, 2, 29, 30, 31, 59, 60, 61, 89, 90, 91)
+			.map(dpd -> loan(dpd, "100.00", dpd))
+			.toList();
+		assertThat(Portfolio.par(boundaries)).extracting(Portfolio.Par::loans).containsExactly(10, 7, 4, 1);
+		var aging = Portfolio.aging(boundaries);
+		for (int i = 1; i < 4; i++) {
+			int older = aging.stream().skip(i + 1).mapToInt(Portfolio.Aging::loans).sum();
+			assertThat(Portfolio.par(boundaries).get(i).loans()).isEqualTo(older);
+		}
 	}
 
 	@Test

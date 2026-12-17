@@ -69,7 +69,7 @@ function DashboardBody({ d }: { d: Dashboard }) {
             Portfolio at risk
           </h2>
           <p className="text-sm text-muted-foreground">
-            Share of outstanding principal on loans at least this many days late. The whole loan counts, not just the
+            Share of outstanding principal on loans more than this many days late. The whole loan counts, not just the
             late payment.
           </p>
         </div>

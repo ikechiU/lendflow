@@ -19,7 +19,8 @@ public final class Portfolio {
 
 	/**
 	 * PAR{days}: outstanding principal of loans more than {@code days} days past due, as a share of all
-	 * outstanding principal. The whole loan counts, not just the late installment.
+	 * outstanding principal. The whole loan counts, not just the late installment. A loan exactly 30 days
+	 * late is not in PAR30, so PAR30, 60 and 90 always equal the aging buckets above them.
 	 */
 	public record Par(int days, int loans, BigDecimal principal, BigDecimal ratio) {
 	}
@@ -60,7 +61,7 @@ public final class Portfolio {
 	public static List<Par> par(List<OpenLoan> loans) {
 		BigDecimal total = principal(loans);
 		return PAR_DAYS.stream().map(days -> {
-			List<OpenLoan> late = loans.stream().filter(l -> l.daysPastDue() >= days).toList();
+			List<OpenLoan> late = loans.stream().filter(l -> l.daysPastDue() > days).toList();
 			BigDecimal atRisk = principal(late);
 			BigDecimal ratio = (total.signum() == 0) ? BigDecimal.ZERO
 					: atRisk.divide(total, 4, RoundingMode.HALF_UP);
