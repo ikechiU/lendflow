@@ -7,7 +7,12 @@ WORKDIR /workspace
 # Dependencies first, so they stay cached until build files change.
 COPY gradlew settings.gradle build.gradle ./
 COPY gradle gradle
-RUN --mount=type=cache,target=/root/.gradle ./gradlew --no-daemon -q dependencies > /dev/null
+# Retried: one failed download from Maven Central or the plugin portal should not fail a deploy.
+RUN --mount=type=cache,target=/root/.gradle \
+    for wait in 10 30 0; do \
+      ./gradlew --no-daemon -q dependencies > /dev/null && exit 0; \
+      echo "Could not download the dependencies" >&2; sleep $wait; \
+    done; exit 1
 
 COPY src src
 RUN --mount=type=cache,target=/root/.gradle ./gradlew --no-daemon -q bootJar \
