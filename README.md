@@ -135,6 +135,8 @@ cd backend && ./gradlew test      # unit, domain and Testcontainers integration 
 cd frontend && npm test           # Vitest
 ```
 
+To try every feature by hand, follow the [testing guide](docs/TESTING.md).
+
 ---
 
 ## Deployment

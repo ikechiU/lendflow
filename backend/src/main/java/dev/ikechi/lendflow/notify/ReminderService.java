@@ -60,6 +60,27 @@ public class ReminderService {
 	 */
 	@Transactional
 	public int remind(LocalDate today) {
+		return remind(today, today);
+	}
+
+	/**
+	 * Creates the reminders of the days a time machine jump passed over, oldest first: every day after
+	 * {@code from} and before {@code to}, where servicing then runs for {@code to} itself. All of them
+	 * reach the Inbox; only those for a payment not yet past due on {@code to} are emailed, so a long
+	 * jump doesn't send a run of emails about dates already gone.
+	 *
+	 * @return how many reminders were created
+	 */
+	@Transactional
+	public int remindPassed(LocalDate from, LocalDate to) {
+		int created = 0;
+		for (LocalDate day = from.plusDays(1); day.isBefore(to); day = day.plusDays(1)) {
+			created += remind(day, to);
+		}
+		return created;
+	}
+
+	private int remind(LocalDate today, LocalDate emailDueFrom) {
 		List<Due> due = jdbc.sql("""
 				SELECT i.id AS installment_id, i.number, i.due_date, l.id AS loan_id, l.borrower_id, l.term_count,
 				       i.principal_due + i.interest_due + i.penalty_due
@@ -107,6 +128,9 @@ public class ReminderService {
 				continue;
 			}
 			created++;
+			if (d.dueDate().isBefore(emailDueFrom)) {
+				continue;
+			}
 			for (Recipient r : receiving(d.borrowerId())) {
 				queue.add(r.id(), notificationId, EmailQueue.Kind.REMINDER, r.email(), title, email(body, d, r));
 			}

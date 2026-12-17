@@ -109,6 +109,12 @@ class DemoTests extends ApiTestSupport {
 			.andExpect(jsonPath("$.servicing.businessDate").value(realToday().plusDays(30).toString()))
 			.andExpect(jsonPath("$.servicing.kind").value("MANUAL"));
 		assertThat(overdueInstallments("borrower@example.com")).isEqualTo(1);
+		// The jump passed both reminder days for that payment; the Inbox has them, before any late fee.
+		assertThat(jdbc.sql("""
+				SELECT n.title FROM notifications n JOIN users u ON u.id = n.user_id
+				WHERE u.email = 'borrower@example.com' ORDER BY n.id""").query(String.class).list())
+			.hasSize(2)
+			.allMatch(t -> t.startsWith("Payment 2 of $267.94 is due"));
 
 		call(admin, post("/api/v1/demo/time-machine"), "{\"days\": 7}").andExpect(status().isOk())
 			.andExpect(jsonPath("$.clock.offsetDays").value(37));

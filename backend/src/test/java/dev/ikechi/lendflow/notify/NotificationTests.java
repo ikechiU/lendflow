@@ -161,6 +161,25 @@ class NotificationTests extends ApiTestSupport {
 	}
 
 	@Test
+	void daysPassedOverAreRemindedOnceEachAndOnlyEmailedIfNotYetPastDue() throws Exception {
+		recipients.startAccount(users.findById(borrower.userId()).orElseThrow());
+		confirm((String) emailsTo(borrowerEmail()).get(0).get("body"));
+		due(1, today.plusDays(10));
+		due(2, today.plusDays(32));
+		reminders.remindPassed(today, today.plusDays(30));
+		reminders.remindPassed(today, today.plusDays(30));
+
+		assertThat(kinds()).containsExactly("PAYMENT_DUE_SOON", "PAYMENT_DUE_TODAY", "PAYMENT_DUE_SOON");
+		assertThat(jdbc.sql("SELECT business_date FROM notifications WHERE loan_id = :loan ORDER BY id")
+			.param("loan", loanId).query(LocalDate.class).list())
+			.containsExactly(today.plusDays(7), today.plusDays(10), today.plusDays(29));
+		// Payment 1's date is gone by the landing day; payment 2 is still ahead.
+		assertThat(emailsTo(borrowerEmail())).filteredOn(e -> "REMINDER".equals(e.get("kind")))
+			.singleElement()
+			.satisfies(e -> assertThat((String) e.get("subject")).startsWith("Payment 2 of"));
+	}
+
+	@Test
 	void theServicingRunSendsReminders(@Autowired dev.ikechi.lendflow.servicing.ServicingService servicing) {
 		due(1, today.plusDays(2));
 		servicing.run(today, dev.ikechi.lendflow.servicing.ServicingRun.Kind.MANUAL, null);

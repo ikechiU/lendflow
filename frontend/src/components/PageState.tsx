@@ -5,11 +5,19 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 
 export function LoadError({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
-  const notFound = error instanceof ApiError && error.status === 404
+  const status = error instanceof ApiError ? error.status : null
+  // Trying again can't help when the page isn't there or isn't for this role.
+  const final = status === 404 || status === 403
   return (
     <Alert tone="error" className="flex flex-wrap items-center justify-between gap-3">
-      <span>{notFound ? 'This page doesn’t exist, or you don’t have access to it.' : 'Couldn’t load this. Check your connection and try again.'}</span>
-      {onRetry && !notFound && (
+      <span>
+        {status === 404
+          ? 'This page doesn’t exist, or you don’t have access to it.'
+          : status === 403
+            ? 'Your role doesn’t have access to this page.'
+            : 'Couldn’t load this. Check your connection and try again.'}
+      </span>
+      {onRetry && !final && (
         <Button size="sm" variant="outline" onClick={onRetry}>
           Try again
         </Button>

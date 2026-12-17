@@ -15,6 +15,7 @@ import dev.ikechi.lendflow.config.AppProperties;
 import dev.ikechi.lendflow.demo.DemoDtos.ClockView;
 import dev.ikechi.lendflow.demo.DemoDtos.TravelResult;
 import dev.ikechi.lendflow.domain.finance.BusinessClock;
+import dev.ikechi.lendflow.notify.ReminderService;
 import dev.ikechi.lendflow.servicing.ServicingDtos.RunView;
 import dev.ikechi.lendflow.servicing.ServicingRun;
 import dev.ikechi.lendflow.servicing.ServicingRunRepository;
@@ -60,6 +61,8 @@ public class DemoService {
 
 	private final ServicingService servicing;
 
+	private final ReminderService reminders;
+
 	private final ServicingRunRepository runs;
 
 	private final DemoUsers demoUsers;
@@ -79,13 +82,14 @@ public class DemoService {
 	private final ZoneId resetZone;
 
 	public DemoService(TimeMachine timeMachine, BusinessClock businessClock, ServicingService servicing,
-			ServicingRunRepository runs, DemoUsers demoUsers, DemoData demoData, JdbcClient jdbc,
-			TransactionTemplate tx, Clock clock, AppProperties properties,
+			ReminderService reminders, ServicingRunRepository runs, DemoUsers demoUsers, DemoData demoData,
+			JdbcClient jdbc, TransactionTemplate tx, Clock clock, AppProperties properties,
 			@Value("${app.demo.reset.cron:0 0 10 * * *}") String resetCron,
 			@Value("${app.demo.reset.zone:UTC}") ZoneId resetZone) {
 		this.timeMachine = timeMachine;
 		this.businessClock = businessClock;
 		this.servicing = servicing;
+		this.reminders = reminders;
 		this.runs = runs;
 		this.demoUsers = demoUsers;
 		this.demoData = demoData;
@@ -103,7 +107,10 @@ public class DemoService {
 				timeMachine.offsetDays(), next == null ? null : next.toInstant());
 	}
 
-	/** Moves the business date forward and services every loan for the new date. */
+	/**
+	 * Moves the business date forward, creates the reminders of the days passed over, then services
+	 * every loan for the new date.
+	 */
 	public TravelResult travel(int days, long userId) {
 		return locked(() -> {
 			int target = timeMachine.offsetDays() + days;
@@ -112,7 +119,15 @@ public class DemoService {
 						"The demo can run at most " + TimeMachine.MAX_OFFSET_DAYS
 								+ " days ahead. Return to today to start again.");
 			}
+			LocalDate from = businessClock.today();
 			timeMachine.setOffsetDays(target);
+			// Before servicing, so these amounts don't include late fees charged on the new date.
+			try {
+				reminders.remindPassed(from, businessClock.today());
+			}
+			catch (RuntimeException ex) {
+				log.error("Reminders between {} and {} failed", from, businessClock.today(), ex);
+			}
 			RunView run = null;
 			try {
 				run = servicing.runNow(userId);
