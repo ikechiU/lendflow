@@ -2,9 +2,16 @@
 
 **A loan origination and servicing platform: online applications, maker-checker approvals, flat and reducing-balance schedules, Stripe repayments and portfolio-at-risk analytics.**
 
-Built with Java 21 · Spring Boot 4 · PostgreSQL 16 · React · TypeScript · Docker
+[![CI/CD](https://github.com/ikechiU/lendflow/actions/workflows/ci-cd.yml/badge.svg?branch=main)](https://github.com/ikechiU/lendflow/actions/workflows/ci-cd.yml)
 
-> 🚧 **Status: in active development.** The live demo goes up at **[lendflow.ikechi.dev](https://lendflow.ikechi.dev)** with one-click demo logins. Progress is tracked in the [roadmap](#roadmap) below.
+**[Try the live demo](https://lendflow.ikechi.dev)** · [API docs](https://lendflow.ikechi.dev/api/docs) · [Finance tests](backend/src/test/java/dev/ikechi/lendflow/domain/finance) · [Testing guide](docs/TESTING.md)
+
+Sign in with one click as a borrower, loan officer or admin, and switch between them at any time. No account needed.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.png">
+  <img src="docs/images/dashboard.png" alt="Admin dashboard with active loans, outstanding principal, portfolio at risk, aging and collections charts">
+</picture>
 
 ---
 
@@ -14,21 +21,27 @@ LendFlow covers the full life of a loan, from the borrower's application to the 
 
 | Role | What they can do |
 |---|---|
-| **Borrower** | Price a loan without logging in, apply in four steps, see the repayment schedule and APR before submitting, pay installments by card |
-| **Loan officer** | Review applications with a debt-to-income breakdown and a credit check, approve or decline, record repayments |
+| **Borrower** | Price a loan without logging in, apply in four steps, see the repayment schedule and APR before submitting, pay installments by card, pay off early, get payment reminders |
+| **Loan officer** | Review applications with a debt-to-income breakdown and a credit check, approve or decline, pay out loans, record repayments, follow up late loans in Collections |
 | **Admin** | Give second approval on large loans, manage loan products, watch the loan book, PAR and collections on a dashboard |
+
+| Price a loan | Decide on an application | Follow a loan |
+|---|---|---|
+| [![Public loan calculator showing a monthly payment of $888.49](docs/images/calculator.png)](docs/images/calculator.png) | [![Debt-to-income breakdown and a credit check that found an undeclared debt](docs/images/decision.png)](docs/images/decision.png) | [![Loan page with its repayment schedule and early payoff quote](docs/images/loan.png)](docs/images/loan.png) |
 
 ### Highlights
 
 - **Correct money math.** Flat and reducing-balance (amortized) schedules, origination fees and an actuarially solved APR. All calculations use `BigDecimal` in a pure domain module and are covered by golden-vector tests.
 - **Instant public calculator.** A TypeScript port of the schedule engine prices loans in the browser, to the cent and without a request. Both engines must pass the same golden-vector file, so they can't drift apart. Real applications are always priced by the server.
-- **Maker-checker approvals.** Loans above an officer's approval limit need a second approver with a higher limit. This is enforced in the service layer and backed by a database constraint.
+- **Maker-checker approvals.** Loans above an officer's approval limit need a second, different approver whose limit covers the amount. This is enforced in the service layer, and a database constraint stops one person approving twice.
 - **Credit checks.** An officer can pull a score and the borrower's existing accounts, and see any debts left out of the application. The bureau is a mock with made-up data behind a `CreditBureauClient` interface, where an Equifax or TransUnion style provider would plug in.
 - **Stripe repayments.** Borrowers pay on Stripe Checkout. A signature-verified, idempotent webhook records each payment, so a replayed event can never post twice.
 - **Time machine.** In the demo, an admin can fast-forward the business date by 1, 7, 30 or 90 days. Servicing runs for the new date straight away, so installments go overdue and late fees apply. Returning to today resets the demo.
-- **Portfolio at risk.** PAR1, PAR30 and PAR90, disbursed-versus-collected trends, aging buckets and the top overdue loans.
+- **Portfolio at risk.** PAR1, PAR30, PAR60 and PAR90, due-versus-collected trends, aging buckets and the most overdue loans.
+- **Early payoff.** A borrower can settle a loan today and skip the interest still to come, with the saving shown up front.
 - **Light and dark themes.** The site follows the device's setting until you pick a theme. Text meets WCAG AA contrast in both.
-- **Secure by design.** Short-lived JWTs held in memory, rotating refresh tokens in HttpOnly cookies, role and ownership checks, rate limiting, and validated uploads.
+- **Secure by design.** Short-lived JWTs held in memory, rotating refresh tokens in HttpOnly cookies, role and ownership checks, rate limiting, a strict Content-Security-Policy and an audit log.
+- **Speed budgets in CI.** Every push runs the full three-role loan story in a browser, accessibility checks, and limits on page weight and API response times. A push that fails any of them isn't deployed.
 
 ---
 
@@ -38,8 +51,9 @@ LendFlow covers the full life of a loan, from the borrower's application to the 
 |---|---|
 | Backend | Java 21, Spring Boot 4, Spring Security (JWT), Spring Data JPA, Flyway, springdoc-openapi |
 | Database | PostgreSQL 16 |
-| Frontend | React, Vite, TypeScript, Tailwind CSS, shadcn/ui, TanStack Query, React Hook Form + Zod, Recharts |
+| Frontend | React, Vite, TypeScript, Tailwind CSS, React Hook Form + Zod, Recharts |
 | Payments | Stripe Checkout and webhooks (test mode) |
+| Email | Mailjet |
 | Testing | JUnit, jqwik, ArchUnit, Testcontainers, Vitest, fast-check, Playwright with axe, Lighthouse CI, k6 |
 | Infrastructure | Docker, Nginx, Cloudflare, GitHub Actions, GitHub Container Registry, Hetzner Cloud |
 
@@ -79,7 +93,7 @@ API documentation (Swagger UI) is served at **`/api/docs`**.
 | Affordability | Debt-to-income ratio, with configurable green / amber / red thresholds |
 | PAR*n* | Outstanding principal of loans more than *n* days past due ÷ total active outstanding principal |
 
-The rules are proven by tests a reviewer can read: [golden vectors](shared/finance/golden-vectors.json) whose expected values come from an [independent reference implementation](shared/finance/reference/generate_golden_vectors.py) and published amortization tables, checked by [`GoldenVectorTests`](backend/src/test/java/dev/ikechi/lendflow/domain/finance/GoldenVectorTests.java), plus [invariant checks](backend/src/test/java/dev/ikechi/lendflow/domain/finance/ScheduleInvariantTests.java) across more than 1,400 schedules.
+The rules are proven by tests a reviewer can read: [golden vectors](shared/finance/golden-vectors.json) whose expected values come from an [independent reference implementation](shared/finance/reference/generate_golden_vectors.py) and published amortization tables, checked by [`GoldenVectorTests`](backend/src/test/java/dev/ikechi/lendflow/domain/finance/GoldenVectorTests.java), plus [invariant checks](backend/src/test/java/dev/ikechi/lendflow/domain/finance/ScheduleInvariantTests.java) across more than 1,400 schedules and [property tests](backend/src/test/java/dev/ikechi/lendflow/domain/finance/FinanceProperties.java) that try random loans, payments and payoffs.
 
 Try it without logging in:
 
@@ -88,7 +102,7 @@ curl -s https://lendflow.ikechi.dev/api/v1/schedule/preview -H 'Content-Type: ap
   '{"principal": 10000, "annualRatePercent": 12, "termCount": 12, "frequency": "MONTHLY", "method": "REDUCING_BALANCE"}'
 ```
 
-The full design, including every rule and decision, is in [`docs/`](docs/).
+The full design, including every rule and decision, is in the [technical design](<docs/LendFlow — Technical Design.pdf>).
 
 ---
 
@@ -100,10 +114,8 @@ lendflow/
 │   └── src/main/java/.../domain/finance   pure money and schedule logic
 ├── frontend/           React app (Vite + TypeScript)
 ├── shared/finance/     golden vectors shared by the Java engine and the TypeScript calculator
-├── deploy/             Docker Compose for the server
-├── docs/
-│   ├── technical-design.md
-│   └── adr/            architecture decision records
+├── deploy/             Docker Compose and Nginx for the server, and the stack for end-to-end tests
+├── docs/               technical design, testing guide and screenshots
 └── .github/workflows/  CI/CD pipeline
 ```
 
@@ -111,7 +123,7 @@ lendflow/
 
 ## Running locally
 
-**Requirements:** Java 21, Node 20+, Docker.
+**Requirements:** Java 21, Node 22, Docker.
 
 ```bash
 # 1. Start PostgreSQL
@@ -121,15 +133,15 @@ docker run -d --name lendflow-db -p 5432:5432 \
 
 # 2. Backend (http://localhost:8080, Swagger at /api/docs)
 cd backend
-./gradlew bootRun --args='--spring.profiles.active=local,demo'
+./gradlew bootRun
 
-# 3. Frontend (http://localhost:5173)
+# 3. Frontend, in a second terminal (http://localhost:5173)
 cd frontend
 npm install
 npm run dev
 ```
 
-The `demo` profile seeds realistic sample data and enables the one-click demo logins.
+The `demo` profile, on by default, seeds sample data and enables the one-click demo logins. Card payments and email need your own Stripe test keys and Mailjet account; everything else works without them.
 
 ### Tests
 
@@ -138,7 +150,7 @@ cd backend && ./gradlew test      # unit, domain and Testcontainers integration 
 cd frontend && npm test           # Vitest
 ```
 
-To try every feature by hand, follow the [testing guide](docs/TESTING.md).
+The [testing guide](docs/TESTING.md) covers the end-to-end tests and speed budgets, and how to try every feature by hand.
 
 ---
 
@@ -146,7 +158,7 @@ To try every feature by hand, follow the [testing guide](docs/TESTING.md).
 
 Every push to `main` runs the GitHub Actions pipeline:
 
-1. Run backend and frontend tests, then build.
+1. Run the backend and frontend tests, the end-to-end tests and the speed budgets.
 2. Build the backend and frontend Docker images, tagged with the commit SHA, and push them to GitHub Container Registry.
 3. Connect to the server over SSH and run `docker compose pull && docker compose up -d`. Flyway migrates the database on startup.
 4. Poll `/api/health` for 60 seconds. If the new version is unhealthy, roll back to the previous image and fail the job.
@@ -166,10 +178,10 @@ Every push to `main` runs the GitHub Actions pipeline:
 - [x] Time machine and demo reset
 - [x] Admin dashboard with PAR and collections charts
 - [x] Public loan calculator on the landing page
-- [x] In-app Outbox for notifications
+- [x] In-app Inbox for notifications
 - [x] Payment reminders before a due date, by email (Mailjet) or browser notification
 
-**v1.1: planned**
+**v1.1**
 - [x] Client-side calculator engine sharing the backend's golden vectors
 - [x] Dark theme
 - [x] Collections view and early payoff quote

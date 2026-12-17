@@ -16,7 +16,7 @@ How to test every part of LendFlow, by hand in the demo and with the automated s
 | Where | URL | Notes |
 |---|---|---|
 | Production demo | https://lendflow.ikechi.dev | Shared with visitors; reset daily at 10:00 UTC |
-| Local | http://localhost:5173 (frontend), http://localhost:8080 (API) | See *Running locally* in the README; use the `local,demo` profiles |
+| Local | http://localhost:5173 (frontend), http://localhost:8080 (API) | See *Running locally* in the README |
 | API docs | `/api/docs` | Swagger UI, on either host |
 
 **Signing in.** The login page has one-click demo logins (**Continue as Borrower**, and so on). Once signed in, the **View as** switch in the top bar changes role without signing out.
@@ -231,7 +231,7 @@ As **Officer** or **Admin**, open **Collections**:
 ### 3.12 Dashboard (Officer, Admin)
 
 1. **Expect:** active loans, outstanding principal, past due, disbursed this month, and a **Most overdue** list.
-2. **Portfolio at risk:** PAR 1 / 30 / 60 / 90 — the share of outstanding principal on loans at least that many days late.
+2. **Portfolio at risk:** PAR 1 / 30 / 60 / 90 — the share of outstanding principal on loans more than that many days late. PAR 30 equals the aging chart's groups from 31 days up.
 3. **Aging** and **Collections** charts; each has **Show as table**.
 4. Move the time machine and come back. **Expect:** PAR and aging change.
 
