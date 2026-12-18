@@ -6,6 +6,9 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci
 COPY . .
+# Where browsers report errors (a public address, not a secret; empty turns reports off), and the commit.
+ARG VITE_SENTRY_DSN=""
+ARG VITE_RELEASE=""
 RUN npm run build
 
 # ---- Runtime: static files on nginx ----

@@ -86,6 +86,10 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: frontend
+          # Identical in both jobs, or the release would not be the image that was tested.
+          build-args: |
+            VITE_SENTRY_DSN=${{ vars.SENTRY_DSN_FRONTEND }}
+            VITE_RELEASE=${{ github.sha }}
           load: true
           tags: lendflow-e2e-frontend
           cache-from: type=gha,scope=frontend
@@ -147,6 +151,10 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: frontend
+          # Identical in both jobs, or the release would not be the image that was tested.
+          build-args: |
+            VITE_SENTRY_DSN=${{ vars.SENTRY_DSN_FRONTEND }}
+            VITE_RELEASE=${{ github.sha }}
           push: true
           tags: |
             ${{ steps.prefix.outputs.value }}/lendflow-frontend:${{ github.sha }}

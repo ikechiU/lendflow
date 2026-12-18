@@ -103,6 +103,54 @@ sudo nginx -t && sudo systemctl reload nginx
 In Cloudflare: a proxied DNS record for `lendflow`, a cache rule that bypasses `/api/*` and
 caches `/assets/*`, and no WAF rule or bot challenge on `/api/v1/webhooks/stripe`.
 
+### 4. Error reports (Sentry)
+
+Optional: without these settings nothing is reported. Sentry's free plan is enough. Create two
+projects at [sentry.io](https://sentry.io), one **Spring Boot** and one **Browser JavaScript**, and
+copy each one's DSN (Project settings → Client Keys).
+
+| Project | Where its DSN goes | Takes effect |
+|---|---|---|
+| Backend | `SENTRY_DSN=` in `/opt/apps/lendflow/.env` | After `IMAGE_TAG=$(cat .current-tag) docker compose up -d backend`, or the next deploy |
+| Frontend | GitHub repository **variable** `SENTRY_DSN_FRONTEND` (Settings → Secrets and variables → Actions → Variables). It ends up in public JavaScript, so it is not a secret | On the next deploy, because it is built into the page |
+
+The Content-Security-Policy in the Nginx site already allows `*.sentry.io`. Reports carry the commit
+they came from, and never names, emails, IP addresses, headers, request bodies or query strings. The
+backend sends at most 30 an hour, a page at most 5.
+
+**Check the frontend:** on the live site, open the browser console and run the line below. An issue
+named "Sentry test" appears within a minute (an ad blocker may stop it).
+
+```js
+setTimeout(() => { throw new Error('Sentry test') })
+```
+
+**Check the backend DSN,** on the server:
+
+```bash
+cd /opt/apps/lendflow
+SENTRY_DSN=$(grep '^SENTRY_DSN=' .env | cut -d= -f2-) docker run --rm -e SENTRY_DSN getsentry/sentry-cli send-event -m "Backend test"
+```
+
+### 5. Uptime
+
+[`uptime.yml`](../.github/workflows/uptime.yml) runs [`uptime.sh`](uptime.sh) every 15 minutes from
+GitHub: the API and database are up, the landing page and its script load, and the API prices a loan
+correctly. Each check is retried for about 3 minutes, so a deploy doesn't raise an alarm. It needs no
+setup. When it fails, GitHub emails whoever last changed the schedule, if their GitHub notifications
+include failed Actions runs.
+
+GitHub may start scheduled runs late, and pauses them after 60 days without a commit (re-enable under
+Actions → Uptime). For a check every minute that never pauses, add an uptime monitor in Sentry, which
+includes one on the free plan:
+
+1. Open [sentry.io/monitors/new](https://sentry.io/monitors/new/) and choose **Uptime**.
+2. URL `https://lendflow.ikechi.dev/api/health`, interval 1 minute, failure tolerance 3.
+3. Add an alert on it that emails you.
+
+Sentry may create a monitor for the home page by itself. Change that one's URL instead, since it
+uses the free slot.
+
 ## Operating
 
 ```bash

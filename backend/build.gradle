@@ -22,6 +22,7 @@ ext {
 	bucket4jVersion = '8.23.0'
 	stripeVersion = '34.2.0'
 	tikaVersion = '4.2.0'
+	sentryVersion = '8.69.0'
 	archunitVersion = '1.5.1'
 	jqwikVersion = '1.10.2'
 }
@@ -60,6 +61,10 @@ dependencies {
 
 	// Upload type detection by file content, not extension
 	implementation "org.apache.tika:tika-core:${tikaVersion}"
+
+	// Error reports to Sentry; off unless SENTRY_DSN is set. The Logback part reports log.error calls
+	implementation "io.sentry:sentry-spring-boot-4-starter:${sentryVersion}"
+	implementation "io.sentry:sentry-logback:${sentryVersion}"
 
 	// Tests: JUnit 5, MockMvc, security, JPA slices, Testcontainers Postgres
 	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'

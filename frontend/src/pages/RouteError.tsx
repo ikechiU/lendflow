@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useRouteError } from 'react-router'
 import { Logo } from '@/components/Logo'
 import { buttonVariants } from '@/components/ui/button-variants'
+import { reportError } from '@/lib/errorReports'
 import { isStaleBuildError, reloadForNewBuild } from '@/lib/staleBuild'
 
 /** Shown instead of a blank page when a route fails to load or render. In the main bundle on purpose. */
@@ -12,7 +13,9 @@ export function RouteError() {
   const [reloading] = useState(() => stale && reloadForNewBuild())
 
   useEffect(() => {
-    if (!stale) console.error(error)
+    if (stale) return
+    console.error(error)
+    reportError(error)
   }, [error, stale])
 
   if (reloading) return null

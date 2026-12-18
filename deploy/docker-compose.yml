@@ -9,6 +9,10 @@ services:
     image: ${IMAGE_PREFIX:-ghcr.io/ikechiu}/lendflow-backend:${IMAGE_TAG:-latest}
     restart: unless-stopped
     env_file: .env
+    environment:
+      # Labels on error reports, which are sent only when .env has SENTRY_DSN.
+      SENTRY_ENVIRONMENT: production
+      SENTRY_RELEASE: ${IMAGE_TAG:-latest}
     ports:
       - "127.0.0.1:8081:8080"
     volumes:

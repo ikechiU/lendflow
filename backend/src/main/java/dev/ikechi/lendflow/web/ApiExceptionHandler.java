@@ -5,6 +5,8 @@ import java.util.Map;
 
 import dev.ikechi.lendflow.domain.application.IllegalTransitionException;
 import dev.ikechi.lendflow.domain.application.MakerCheckerViolation;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
@@ -22,6 +24,18 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 /** Every API error is an RFC 7807 problem document. */
 @RestControllerAdvice
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
+
+	private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
+
+	/** Spring answers a few server errors itself, such as a response it can't write; don't let them pass unseen. */
+	@Override
+	protected ResponseEntity<Object> handleExceptionInternal(Exception ex, Object body, HttpHeaders headers,
+			HttpStatusCode status, WebRequest request) {
+		if (status.is5xxServerError()) {
+			log.error("Request failed with {}", status.value(), ex);
+		}
+		return super.handleExceptionInternal(ex, body, headers, status, request);
+	}
 
 	/** Field-level validation failures: 400 with an {@code errors} map of field to message. */
 	@Override

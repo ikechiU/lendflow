@@ -3,8 +3,10 @@ import { createRoot } from 'react-dom/client'
 import '@/index.css'
 import App from '@/App'
 import { restoreSession } from '@/auth/session'
+import { watchErrors } from '@/lib/errorReports'
 import { watchTheme } from '@/lib/theme'
 
+watchErrors()
 watchTheme()
 
 // Resume the session from the refresh cookie before anything asks who is signed in.

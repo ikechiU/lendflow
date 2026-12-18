@@ -2,6 +2,7 @@
 
 **A loan origination and servicing platform: online applications, maker-checker approvals, flat and reducing-balance schedules, Stripe repayments and portfolio-at-risk analytics.**
 
+[![Uptime](https://github.com/ikechiU/lendflow/actions/workflows/uptime.yml/badge.svg)](https://github.com/ikechiU/lendflow/actions/workflows/uptime.yml)
 [![CI/CD](https://github.com/ikechiU/lendflow/actions/workflows/ci-cd.yml/badge.svg?branch=main)](https://github.com/ikechiU/lendflow/actions/workflows/ci-cd.yml)
 
 **[Try the live demo](https://lendflow.ikechi.dev)** · [API docs](https://lendflow.ikechi.dev/api/docs) · [Finance tests](backend/src/test/java/dev/ikechi/lendflow/domain/finance) · [Testing guide](docs/TESTING.md)
@@ -41,6 +42,7 @@ LendFlow covers the full life of a loan, from the borrower's application to the 
 - **Early payoff.** A borrower can settle a loan today and skip the interest still to come, with the saving shown up front.
 - **Light and dark themes.** The site follows the device's setting until you pick a theme. Text meets WCAG AA contrast in both.
 - **Secure by design.** Short-lived JWTs held in memory, rotating refresh tokens in HttpOnly cookies, role and ownership checks, rate limiting, a strict Content-Security-Policy and an audit log.
+- **Watched in production.** Errors in the API and the browser are reported to Sentry without personal data, and a scheduled check prices a loan on the live site every 15 minutes.
 - **Speed budgets in CI.** Every push runs the full three-role loan story in a browser, accessibility checks, and limits on page weight and API response times. A push that fails any of them isn't deployed.
 
 ---
@@ -55,6 +57,7 @@ LendFlow covers the full life of a loan, from the borrower's application to the 
 | Payments | Stripe Checkout and webhooks (test mode) |
 | Email | Mailjet |
 | Testing | JUnit, jqwik, ArchUnit, Testcontainers, Vitest, fast-check, Playwright with axe, Lighthouse CI, k6 |
+| Monitoring | Sentry, scheduled uptime check on GitHub Actions |
 | Infrastructure | Docker, Nginx, Cloudflare, GitHub Actions, GitHub Container Registry, Hetzner Cloud |
 
 ---
@@ -187,6 +190,7 @@ Every push to `main` runs the GitHub Actions pipeline:
 - [x] Collections view and early payoff quote
 - [x] Mock credit bureau
 - [x] Playwright end-to-end tests, property-based tests, ArchUnit and CI performance budgets
+- [x] Error reports (Sentry) and an uptime check
 
 ---
 

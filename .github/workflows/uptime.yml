@@ -1,0 +1,27 @@
+name: Uptime
+
+# Checks the live site from outside. A failed run emails whoever last changed this schedule.
+# GitHub may start scheduled runs late, and pauses them after 60 days without a commit; see
+# deploy/README.md for the once-a-minute monitor in Sentry.
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Live site
+    # Forks have no site to watch.
+    if: github.repository == 'ikechiU/lendflow'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: deploy/uptime.sh

@@ -16,6 +16,8 @@ export default defineConfig(({ mode }) => {
       },
     },
     build: {
+      // Published with the app (the source is public anyway), so error reports show the original code.
+      sourcemap: true,
       // Small fonts would be inlined as data: URLs, which the Content-Security-Policy blocks.
       assetsInlineLimit: (file) => (file.endsWith(".woff2") ? false : undefined),
     },
