@@ -42,7 +42,7 @@ LendFlow covers the full life of a loan, from the borrower's application to the 
 - **Early payoff.** A borrower can settle a loan today and skip the interest still to come, with the saving shown up front.
 - **Light and dark themes.** The site follows the device's setting until you pick a theme. Text meets WCAG AA contrast in both.
 - **Secure by design.** Short-lived JWTs held in memory, rotating refresh tokens in HttpOnly cookies, role and ownership checks, rate limiting, a strict Content-Security-Policy and an audit log.
-- **Watched in production.** Errors in the API and the browser are reported to Sentry without personal data, and a scheduled check on GitHub loads the live site and prices a loan several times a day.
+- **Watched in production.** Errors in the API and the browser are reported to Sentry without personal data. Sentry checks the live API every minute, and a scheduled GitHub check loads the site and prices a loan several times a day.
 - **Speed budgets in CI.** Every push runs the full three-role loan story in a browser, accessibility checks, and limits on page weight and API response times. A push that fails any of them isn't deployed.
 
 ---
@@ -57,7 +57,7 @@ LendFlow covers the full life of a loan, from the borrower's application to the 
 | Payments | Stripe Checkout and webhooks (test mode) |
 | Email | Mailjet |
 | Testing | JUnit, jqwik, ArchUnit, Testcontainers, Vitest, fast-check, Playwright with axe, Lighthouse CI, k6 |
-| Monitoring | Sentry, scheduled uptime check on GitHub Actions |
+| Monitoring | Sentry (errors and uptime), scheduled live-site check on GitHub Actions |
 | Infrastructure | Docker, Nginx, Cloudflare, GitHub Actions, GitHub Container Registry, Hetzner Cloud |
 
 ---
