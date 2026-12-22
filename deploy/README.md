@@ -114,6 +114,9 @@ copy each one's DSN (Project settings → Client Keys).
 | Backend | `SENTRY_DSN=` in `/opt/apps/lendflow/.env` | After `IMAGE_TAG=$(cat .current-tag) docker compose up -d backend`, or the next deploy |
 | Frontend | GitHub repository **variable** `SENTRY_DSN_FRONTEND` (Settings → Secrets and variables → Actions → Variables). It ends up in public JavaScript, so it is not a secret | On the next deploy, because it is built into the page |
 
+Paste each DSN without quotes around it. GitHub keeps them as part of the value, and the page then
+reports nothing.
+
 The Content-Security-Policy in the Nginx site already allows `*.sentry.io`. Reports carry the commit
 they came from, and never names, emails, IP addresses, headers, request bodies or query strings. The
 backend sends at most 30 an hour, a page at most 5.
@@ -129,19 +132,19 @@ setTimeout(() => { throw new Error('Sentry test') })
 
 ```bash
 cd /opt/apps/lendflow
-SENTRY_DSN=$(grep '^SENTRY_DSN=' .env | cut -d= -f2-) docker run --rm -e SENTRY_DSN getsentry/sentry-cli send-event -m "Backend test"
+SENTRY_DSN=$(grep '^SENTRY_DSN=' .env | cut -d= -f2- | tr -d "\"'") docker run --rm -e SENTRY_DSN getsentry/sentry-cli send-event -m "Backend test"
 ```
 
 ### 5. Uptime
 
-[`uptime.yml`](../.github/workflows/uptime.yml) runs [`uptime.sh`](uptime.sh) every 15 minutes from
+[`uptime.yml`](../.github/workflows/uptime.yml) runs [`uptime.sh`](uptime.sh) from
 GitHub: the API and database are up, the landing page and its script load, and the API prices a loan
 correctly. Each check is retried for about 3 minutes, so a deploy doesn't raise an alarm. It needs no
 setup. When it fails, GitHub emails whoever last changed the schedule, if their GitHub notifications
 include failed Actions runs.
 
-GitHub may start scheduled runs late, and pauses them after 60 days without a commit (re-enable under
-Actions → Uptime). For a check every minute that never pauses, add an uptime monitor in Sentry, which
+It is scheduled every 15 minutes, but GitHub skips most of those: expect a handful of runs a day. It
+also pauses the schedule after 60 days without a commit (re-enable under Actions → Uptime). For a check every minute that never pauses, add an uptime monitor in Sentry, which
 includes one on the free plan:
 
 1. Open [sentry.io/monitors/new](https://sentry.io/monitors/new/) and choose **Uptime**.

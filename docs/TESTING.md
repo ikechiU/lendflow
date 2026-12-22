@@ -294,7 +294,7 @@ The sun or moon button is at the top right of the landing page, the sign-in and 
 | End to end | `cd frontend && npm run e2e` | Playwright, at desktop and phone size, against the production images. Needs the stack below |
 | Landing page budget | `cd frontend && npx @lhci/cli@0.17.0 autorun` | Lighthouse. Needs the stack below |
 | API budget | See below | k6. Needs the stack below |
-| Live site | `deploy/uptime.sh` | Health, landing page and loan pricing on the live site. GitHub runs it every 15 minutes |
+| Live site | `deploy/uptime.sh` | Health, landing page and loan pricing on the live site. GitHub runs it several times a day |
 
 CI runs all but the last on every push to `main`, and deploys only if they pass.
 

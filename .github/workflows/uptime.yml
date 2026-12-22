@@ -1,7 +1,7 @@
 name: Uptime
 
 # Checks the live site from outside. A failed run emails whoever last changed this schedule.
-# GitHub may start scheduled runs late, and pauses them after 60 days without a commit; see
+# GitHub skips many scheduled runs, and pauses them after 60 days without a commit; see
 # deploy/README.md for the once-a-minute monitor in Sentry.
 on:
   schedule:

@@ -42,7 +42,7 @@ LendFlow covers the full life of a loan, from the borrower's application to the 
 - **Early payoff.** A borrower can settle a loan today and skip the interest still to come, with the saving shown up front.
 - **Light and dark themes.** The site follows the device's setting until you pick a theme. Text meets WCAG AA contrast in both.
 - **Secure by design.** Short-lived JWTs held in memory, rotating refresh tokens in HttpOnly cookies, role and ownership checks, rate limiting, a strict Content-Security-Policy and an audit log.
-- **Watched in production.** Errors in the API and the browser are reported to Sentry without personal data, and a scheduled check prices a loan on the live site every 15 minutes.
+- **Watched in production.** Errors in the API and the browser are reported to Sentry without personal data, and a scheduled check on GitHub loads the live site and prices a loan several times a day.
 - **Speed budgets in CI.** Every push runs the full three-role loan story in a browser, accessibility checks, and limits on page weight and API response times. A push that fails any of them isn't deployed.
 
 ---
