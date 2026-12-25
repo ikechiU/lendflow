@@ -1,7 +1,7 @@
 /**
  * Pure loan math: schedules, due dates, fees, APR and cost of borrowing.
  *
- * <p>Rules this package follows (see docs/LendFlow — Technical Design):
+ * <p>Rules this package follows (summed up in docs/LendFlow-Overview.pdf):
  * <ul>
  *   <li>No Spring, JPA or database code. Everything here is plain Java and is tested in isolation.</li>
  *   <li>Intermediate values use {@link java.math.BigDecimal} with {@link java.math.MathContext#DECIMAL128}.

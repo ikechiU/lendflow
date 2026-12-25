@@ -105,7 +105,7 @@ curl -s https://lendflow.ikechi.dev/api/v1/schedule/preview -H 'Content-Type: ap
   '{"principal": 10000, "annualRatePercent": 12, "termCount": 12, "frequency": "MONTHLY", "method": "REDUCING_BALANCE"}'
 ```
 
-The full design, including every rule and decision, is in the [technical design](<docs/LendFlow — Technical Design.pdf>).
+The [two-page overview](docs/LendFlow-Overview.pdf) sums up the money rules, how failures are handled and how the answers are checked.
 
 ---
 
@@ -118,7 +118,7 @@ lendflow/
 ├── frontend/           React app (Vite + TypeScript)
 ├── shared/finance/     golden vectors shared by the Java engine and the TypeScript calculator
 ├── deploy/             Docker Compose and Nginx for the server, and the stack for end-to-end tests
-├── docs/               technical design, testing guide and screenshots
+├── docs/               overview, testing guide and screenshots
 └── .github/workflows/  CI/CD pipeline
 ```
 
